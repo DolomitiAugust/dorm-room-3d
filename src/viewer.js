@@ -1,3 +1,4 @@
+import { bathroomDoor } from './bath-door.js';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
@@ -35,7 +36,7 @@ const views = [
   { id: 'right', name: '右侧书桌', glyph: 'desk', eye: [-0.38, 1.50, -1.04], look: [1.22, 1.28, -1.42], fov: 75, inside: true },
   { id: 'glass', name: '面向阳台', glyph: 'balcony', eye: [0.02, 1.54, -1.37], look: [0, 1.34, 1.68], fov: 73, inside: true },
   { id: 'balcony', name: '阳台洗漱区', glyph: 'balcony', eye: [-0.13, 1.57, 1.94], look: [0.96, 1.12, 3.18], fov: 85, inside: true },
-  { id: 'bath', name: '卫生间', glyph: 'bath', eye: [-0.18, 1.64, 2.55], look: [-1.10, 1.225, 2.59], fov: 94, inside: true },
+  { id: 'bath', name: '卫生间', glyph: 'bath', eye: [0.09, 1.55, 3.09], look: [-1.08, 1.24, 3.40], fov: 81, inside: true },
   { id: 'plan', name: '俯看布局', glyph: 'plan', eye: [0, 10.9, 0.46], look: [0, 0.2, 0.45], fov: 39 }
 ];
 const byId = id => document.getElementById(id);
@@ -74,6 +75,20 @@ function start(renderer) {
   model.name = 'Dormitory';
   model.add(room.group, makeBeds(), makeFurniture(), balcony.group, bath.group);
   scene.add(model);
+  // Low sections preserve the outline of the door when looking into the cutaway.
+  const bathCut = new THREE.Group();
+  const cutMaterial = new THREE.MeshStandardMaterial({color:0xc3c5be,roughness:.86});
+  const cutDoor = new THREE.MeshStandardMaterial({color:0x475054,roughness:.6});
+  function cutSegment(x1,z1,x2,z2,thickness,mat,height) {
+    const piece = new THREE.Mesh(new THREE.BoxGeometry(thickness,height,Math.hypot(x2-x1,z2-z1)),mat);
+    piece.position.set((x1+x2)/2,height/2,(z1+z2)/2);
+    piece.rotation.y = Math.atan2(x2-x1,z2-z1); piece.receiveShadow = true;
+    bathCut.add(piece);
+  }
+  cutSegment(-.46,1.62,-.46,bathroomDoor.start,.053,cutMaterial,.28);
+  cutSegment(-.46,bathroomDoor.end,-.46,3.72,.053,cutMaterial,.28);
+  cutSegment(bathroomDoor.hingeX,bathroomDoor.hingeZ,bathroomDoor.tipX,bathroomDoor.tipZ,.032,cutDoor,.26);
+  scene.add(bathCut);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.08;
@@ -214,7 +229,11 @@ function start(renderer) {
     ctx.lineWidth=4; ctx.strokeStyle='#707f73';
     ctx.strokeRect(sx(-2.82),sy(1.56),6.54*scale,3.12*scale);
     rect(-1.56,1.60,-0.47,1.65,'#707f73'); rect(0.47,1.60,1.56,1.65,'#707f73');
-    rect(-0.48,1.62,-0.44,2.20,'#707f73'); rect(-0.48,2.96,-0.44,3.72,'#707f73');
+    rect(-0.48,1.62,-0.44,bathroomDoor.start,'#707f73');
+    rect(-0.48,bathroomDoor.end,-0.44,3.72,'#707f73');
+    ctx.beginPath(); ctx.moveTo(sx(bathroomDoor.hingeZ),sy(bathroomDoor.hingeX));
+    ctx.lineTo(sx(bathroomDoor.tipZ),sy(bathroomDoor.tipX));
+    ctx.strokeStyle='#324d50'; ctx.lineWidth=3; ctx.stroke();
     rect(1.08,1.85,1.54,3.52,'#8c9b92'); rect(-1.32,1.78,-0.72,2.27,'#f8f8ec');
     rect(-1.52,-0.90,-0.54,1.20,'#b5b7ab'); rect(0.54,-0.90,1.52,1.20,'#a3b1bb');
     rect(-1.54,-2.80,-0.61,-2.19,'#cbb797'); rect(0.95,-1.89,1.54,-0.93,'#cbb797');
@@ -251,6 +270,7 @@ function start(renderer) {
     balcony.sinkWall.visible = x < 1.63;
     bath.ceiling.visible = y < 2.60 && z>1.6 && z<3.76 && x<.05 && x>-1.6;
     bath.partition.visible = !overhead && x > -1.57;
+    bathCut.visible = overhead;
     bath.outerWall.visible = x > -1.62;
     bath.frontWall.visible = z < 3.77;
     // Keep the architectural outline readable without hiding any furnishings in plan.

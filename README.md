@@ -1,6 +1,8 @@
 # 寝室漫游
 
-[打开交互式 3D 场景](https://dolomitiaugust.github.io/dorm-room-3d/) · [下载 GLB 模型](https://dolomitiaugust.github.io/dorm-room-3d/dorm-room.glb)
+**公开访问网址**　[https://dolomitiaugust.github.io/dorm-room-3d/](https://dolomitiaugust.github.io/dorm-room-3d/)
+
+[下载 GLB 模型](https://dolomitiaugust.github.io/dorm-room-3d/dorm-room.glb)
 
 [查看左侧书桌](https://dolomitiaugust.github.io/dorm-room-3d/#left) · [查看右侧书桌](https://dolomitiaugust.github.io/dorm-room-3d/#right)
 
@@ -12,7 +14,7 @@
 
 - 选择观察位置可切换总览、俯视和室内机位。拖动旋转视角，滚轮或双指缩放。
 - 选择“自由走动”进入第一人称。拖动环视，用 WASD、方向键或屏幕方向按钮行走。选择“退出漫游”或按 Esc 返回。
-- 玻璃门和卫生间门在模型中半开，可以从寝室过道走到阳台，再转向卫生间。
+- 玻璃门和卫生间门在模型中半开，可以从寝室过道走到阳台，再转向卫生间。卫生间门靠近外栏杆，向卫生间内开启。
 
 ## 本地运行
 

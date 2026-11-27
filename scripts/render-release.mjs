@@ -173,6 +173,11 @@ try {
   assert.equal(download.suggestedFilename(),'dorm-room.glb');
   const model=await readFile(await download.path());
   const gltf=validateModel(model);
+  const doorNode=gltf.nodes.find(node=>node.name==='Inward-opening bathroom door');
+  assert(doorNode?.matrix, 'Missing bathroom door transform');
+  const m=doorNode.matrix;
+  assert(m[14]>2.65 && m[14]<2.77 && m[12]<-.46, 'Hinge must sit in the outer portion of the balcony');
+  assert(m[8]<-.90, 'Bathroom door must swing inward towards negative X');
   assert.deepEqual(failures,[],'Frontend or network errors: '+failures.join('; '));
   await Promise.all([writeFile(path.join(directory,'dorm-room.glb'),model),writeFile(path.join(directory,'preview.webp'),preview)]);
   console.log('Verified walking and GLB: '+gltf.meshes.length+' meshes, '+gltf.images.length+' embedded images, '+model.length+' bytes.');

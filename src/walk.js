@@ -1,3 +1,4 @@
+import { bathroomDoor } from './bath-door.js';
 import { MathUtils } from 'three';
 
 const eyeHeight = 1.58;
@@ -17,12 +18,12 @@ const obstacles = [
   [-1.25,-0.77,-2.06,-1.58], [0.46,0.94,-1.68,-1.20], // Pulled-out chairs
   [-0.61,0.41,-2.71,-2.31], [-0.71,-0.39,-2.21,-1.99], // Clothes rack and tote
   [-1.56,-0.40,1.60,1.69], [0.40,1.56,1.60,1.69], // Balcony door jambs
-  [-0.50,-0.42,1.62,2.20], [-0.50,-0.42,2.96,3.72], // Bathroom doorway
+  [-0.50,-0.42,1.62,bathroomDoor.start], [-0.50,-0.42,bathroomDoor.end,3.72], // Bathroom doorway
   [1.01,1.56,1.90,3.59], [0.54,1.00,1.74,2.20], // Counter and laundry tub
   [-1.25,-0.77,1.80,2.54], // Squat toilet and cistern
 ];
 const doorLeaves = [
-  [-0.437,1.672,-0.018,2.433], [-0.441,2.218,0.157,2.622],
+  [-0.437,1.672,-0.018,2.433], [bathroomDoor.hingeX,bathroomDoor.hingeZ,bathroomDoor.tipX,bathroomDoor.tipZ],
 ];
 
 function canStand(x,z) {

@@ -1,8 +1,10 @@
+import { bathroomDoor } from './bath-door.js';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 const left = -1.56, right = -.46, rear = 1.62, front = 3.72, height = 2.62;
-const doorStart = 2.20, doorEnd = 2.96, doorTop = 2.025;
+const {start:doorStart, end:doorEnd} = bathroomDoor;
+const doorTop = 2.025;
 const wcX = -1.01, wcZ = 2.20;
 const cube = new THREE.BoxGeometry(1,1,1);
 const cyl = new THREE.CylinderGeometry(1,1,1,16);
@@ -116,7 +118,7 @@ function tileWall(g,axis) {
   else box(g,m.base,(a+b)/2,.041,front-.009,b-a,.108,.018);
 }
 function partitionWall(g) {
-  const z=2.59, y=2.35, radius=.084;
+  const z=(doorStart+doorEnd)/2, y=2.35, radius=.084;
   const contour=new THREE.Shape();
   contour.moveTo(rear,0);contour.lineTo(doorStart,0);contour.lineTo(doorStart,doorTop);
   contour.lineTo(doorEnd,doorTop);contour.lineTo(doorEnd,0);contour.lineTo(front,0);
@@ -139,11 +141,12 @@ function partitionWall(g) {
   box(g,m.black,right,doorTop,(doorStart+doorEnd)/2,.086,.037,doorEnd-doorStart+.034);
   box(g,m.steel,right,-.005,(doorStart+doorEnd)/2,.083,.018,doorEnd-doorStart);
   const leaf=new THREE.Group();
-  // Hinged at the toilet-side jamb. An outward opening leaves the floor
-  // fixtures visible through the real opening from the washstand side.
-  leaf.position.set(right+.019,0,doorStart+.018);leaf.rotation.y=THREE.MathUtils.degToRad(56);
+  // From the balcony, the right jamb carries the hinges. The leaf opens into the bathroom.
+  leaf.name='Inward-opening bathroom door';
+  leaf.position.set(bathroomDoor.hingeX,0,bathroomDoor.hingeZ);
+  leaf.rotation.y=bathroomDoor.angle;
   g.add(leaf);
-  const w=doorEnd-doorStart-.038,h=doorTop-.038,f=.041;
+  const w=bathroomDoor.width,h=doorTop-.038,f=.041;
   for(const zz of [f/2,w-f/2]) box(leaf,m.black,0,h/2,zz,.035,h,f);
   for(const yy of [f/2,.658,h-f/2]) box(leaf,m.black,0,yy,w/2,.037,f,w);
   box(leaf,m.screen,0,(h+.66)/2,w/2,.013,h-.705,w-2*f);
