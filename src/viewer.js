@@ -14,6 +14,7 @@ const icons = {
   external: '<path d="M6 18 18 6 M7 6h11v11"/>',
   overview: '<path d="m3 8 9-5 9 5-9 5z M3 8v8l9 5 9-5V8 M12 13v8"/>',
   aisle: '<path d="M3 20V4l6 4v8z M21 20V4l-6 4v8z M9 8h6 M9 16h6"/>',
+  bed: '<path d="M3 17V7m18 10V9M3 14h18M5 14v-4h5v4m0-3h8a3 3 0 0 1 3 3M3 17h18"/>',
   desk: '<path d="M3 13h18 M5 13v7 M19 13v7 M8 4h8v6H8z M12 10v3"/>',
   plan: '<path d="M3 3h18v18H3z M3 13h6V3 M21 13h-6V3 M3 17h5 M21 17h-4"/>',
   balcony: '<path d="M3 12h18 M4 20h16 M5 12v8 M10 12v8 M15 12v8 M19 12v8 M6 9V4h12v5"/>',
@@ -32,8 +33,9 @@ document.querySelectorAll('[data-icon]').forEach(el => { el.innerHTML = icon(el.
 const views = [
   { id: 'overview', name: '空间总览', glyph: 'overview', eye: [-6.0, 6.7, 5.8], look: [0, 0.80, 0.43], fov: 38 },
   { id: 'aisle', name: '中央过道', glyph: 'aisle', eye: [-0.02, 1.58, 1.39], look: [0, 1.26, -2.35], fov: 77, inside: true },
-  { id: 'left', name: '左侧书桌', glyph: 'desk', eye: [-0.37, 1.51, -0.86], look: [-1.08, 1.34, -2.45], fov: 75, inside: true },
-  { id: 'right', name: '右侧书桌', glyph: 'desk', eye: [-0.38, 1.50, -1.04], look: [1.22, 1.28, -1.42], fov: 75, inside: true },
+  { id: 'left', name: '左侧书桌', glyph: 'desk', eye: [-0.20, 1.31, -0.63], look: [-1.05, 1.11, -2.44], fov: 72, minHorizontalFov: 49, inside: true },
+  { id: 'right', name: '右侧书桌', glyph: 'desk', eye: [-0.38, 1.30, -1.47], look: [1.18, 1.12, -1.41], fov: 77, minHorizontalFov: 52, inside: true },
+  { id: 'bed-end', name: '黑帘床尾', glyph: 'bed', eye: [0.38, 1.46, -2.03], look: [-0.96, 0.76, -0.49], fov: 65, minHorizontalFov: 52, inside: true },
   { id: 'glass', name: '面向阳台', glyph: 'balcony', eye: [0.02, 1.54, -1.37], look: [0, 1.34, 1.68], fov: 73, inside: true },
   { id: 'balcony', name: '阳台洗漱区', glyph: 'balcony', eye: [-0.13, 1.57, 1.94], look: [0.96, 1.12, 3.18], fov: 85, inside: true },
   { id: 'bath', name: '卫生间', glyph: 'bath', eye: [0.09, 1.55, 3.09], look: [-1.08, 1.24, 3.40], fov: 81, inside: true },
@@ -155,7 +157,13 @@ function start(renderer) {
       }
       eye.copy(look).addScaledVector(outward,distance);
     }
-    return {eye, look, fov: v.id==='bath' && camera.aspect < 0.85 ? 102 : v.fov};
+    let fov = v.id==='bath' && camera.aspect < 0.85 ? 102 : v.fov;
+    if (v.minHorizontalFov) {
+      const halfWidth = Math.tan(THREE.MathUtils.degToRad(v.minHorizontalFov / 2));
+      const portraitFov = 2 * THREE.MathUtils.radToDeg(Math.atan(halfWidth / camera.aspect));
+      fov = Math.max(fov, Math.min(110, portraitFov));
+    }
+    return {eye, look, fov};
   }
   const normalHint = byId('gesture').lastElementChild.textContent;
   const walk = makeWalk({canvas, camera, onMove:invalidate, onExit:() => applyView(active,false)});
@@ -198,7 +206,10 @@ function start(renderer) {
     }
     invalidate();
   }
-  viewButtons.forEach((b, i) => b.addEventListener('click', () => applyView(i)));
+  viewButtons.forEach((button, i) => button.addEventListener('click', () => {
+    history.replaceState(null, '', '#' + views[i].id);
+    applyView(i);
+  }));
   function zoom(factor) {
     flight = null;
     const offset = camera.position.clone().sub(controls.target);
@@ -236,6 +247,7 @@ function start(renderer) {
     ctx.strokeStyle='#324d50'; ctx.lineWidth=3; ctx.stroke();
     rect(1.08,1.85,1.54,3.52,'#8c9b92'); rect(-1.32,1.78,-0.72,2.27,'#f8f8ec');
     rect(-1.52,-0.90,-0.54,1.20,'#b5b7ab'); rect(0.54,-0.90,1.52,1.20,'#a3b1bb');
+    rect(-1.36,-1.29,-0.69,-0.92,'#797d77'); // Luggage at the foot of the black bed
     rect(-1.54,-2.80,-0.61,-2.19,'#cbb797'); rect(0.95,-1.89,1.54,-0.93,'#cbb797');
     rect(-0.58,-2.71,0.38,-2.43,'#bbb9ac'); rect(0.38,-2.85,1.24,-2.78,'#a0aba5');
     const a = new THREE.Vector3();
@@ -287,7 +299,14 @@ function start(renderer) {
     if (!(w && h)) return;
     const oldAspect = camera.aspect;
     camera.aspect = w/h; camera.updateProjectionMatrix(); renderer.setSize(w,h,false);
-    if (Math.abs(camera.aspect-oldAspect) > 0.15 && !walk.active && !views[active].inside) applyView(active,false);
+    if (!walk.active && Math.abs(camera.aspect-oldAspect) > 0.03) {
+      if (!views[active].inside) applyView(active,false);
+      else if (views[active].minHorizontalFov || views[active].id==='bath') {
+        const fov = pose(active).fov;
+        if (flight) flight.dest.fov = fov;
+        else { camera.fov = fov; camera.updateProjectionMatrix(); }
+      }
+    }
     invalidate();
   };
   function openLinkedView() {

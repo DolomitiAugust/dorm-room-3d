@@ -13,6 +13,8 @@ const directions = ['forward','back','left','right'];
 // Plan coordinates are [minX, maxX, minZ, maxZ], in metres.
 const obstacles = [
   [-1.56,-0.49,-0.90,1.20], [0.49,1.56,-0.90,1.20], // Beds
+  [1.10,1.31,-2.12,-1.93], // Waste basket beside the right desk
+  [-1.46,-0.46,-1.35,-0.91], // Suitcase and open carton at the black bed end
   [-1.55,-0.59,-2.81,-2.19], [0.94,1.55,-1.89,-0.933], // Desk carcasses
   [-1.55,-1.42,-2.20,-1.99], [-0.78,-0.54,-2.20,-1.99], // Open cabinet doors and hanging clothes
   [-1.25,-0.77,-2.06,-1.58], [0.46,0.94,-1.68,-1.20], // Pulled-out chairs

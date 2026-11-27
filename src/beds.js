@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { woodMap } from './furniture-finishes.js';
+import { meshDoor, addBedEndLuggage } from './bed-end-detail.js';
 import { addSurfaceGrain } from './room.js';
 
 // Both beds use right-hand wall coordinates. The left bed is reflected on X.
@@ -314,6 +316,10 @@ function canopy(group,night,stuff){
     });
   }
   for(const [end,direction] of [[lo,-1],[hi,1]]){
+    if (!night && direction < 0) {
+      meshDoor(group, inside, outside, far, rail);
+      continue;
+    }
     const strip=(outside-inside)/1.0;
     const endMat=night?stuff.blueCurtain:mat;
     makeSurface(group,endMat,66,29,(u,v)=>{
@@ -342,14 +348,24 @@ function canopy(group,night,stuff){
     });
     // The desk-side corner of the black sheet is turned back over the grey
     // end. The little loose flap rises above the tight, smooth roof corner.
-    makeSurface(group,stuff.blackCurtain,42,23,(u,v)=>{
+    const corner = (u,v)=>{
       const width=.083+.165*v,x=inside-.018+u*width;
       const top=rail+.012+.068*bell((u-.71)/.36)-.025*u;
       const y=THREE.MathUtils.lerp(1.14+.18*u,top,v);
       const fold=.025*bell((u-.19-.14*v)/.16)-.009*bell((u-.68+.1*v)/.12);
       const z=lo-.056-fold-.012*(1-u)*(1-v);
       return [x,y,z,.84+.12*v-.7*fold];
-    },.13,.66);
+    };
+    makeSurface(group,stuff.blackCurtain,42,23,corner,.13,.66);
+    makeSurface(group,stuff.patch,10,8,(u,v)=>{
+      const p=corner(.61+.29*u,.28+.18*v);
+      p[2]-=.0016;return p;
+    }).name='Sewn eyelet patch';
+    const [ex,ey,ez]=corner(.80,.377);
+    const eyelet=new THREE.Mesh(new THREE.TorusGeometry(.0079,.0024,7,24),stuff.metal);
+    eyelet.position.set(ex,ey,ez-.0039);group.add(eyelet);
+    const hole=new THREE.Mesh(new THREE.CircleGeometry(.0061,20),stuff.blackCurtain);
+    hole.rotation.y=Math.PI;hole.position.set(ex,ey,ez-.0032);group.add(hole);
   }
 }
 function pipe(group, mat, x, y, z, radius, length, axis) {
@@ -420,8 +436,8 @@ function sideMark(group,mat,sign){
   geo.setIndex([0,1,5,1,4,5,1,2,4,2,3,4]);geo.computeVertexNormals();group.add(new THREE.Mesh(geo,mat));
 }
 function shoePair(group,stuff){
-  for(const [fraction,angle] of [[.43,-.08],[.54,.13]]){
-    const s=new THREE.Group();s.position.set(.567,0,far+(near-far)*fraction);s.rotation.y=angle;group.add(s);
+  for(const [fraction,angle] of [[.73,-.19],[.82,.07]]){
+    const s=new THREE.Group();s.position.set(.458,0,far+(near-far)*fraction);s.rotation.y=angle;group.add(s);
     outsole(s,stuff.rubber,.013,.010);outsole(s,stuff.slipper,.022,.009);
     oval(s,stuff.footbed,.044,.023,0,.078,.008,.037);
     for(const slope of [-1,1])for(let i=-2;i<=2;i++){
@@ -432,11 +448,11 @@ function shoePair(group,stuff){
     shoeArch(s,stuff.slipper,[[-.132,.018,.009],[-.119,.039,.027],[-.093,.046,.043],[-.056,.047,.051],[-.027,.043,.050]],.023);
     cord(s,stuff.tread,[[-.028,.024,-.043],[-.028,.059,-.029],[-.028,.073,0],[-.028,.059,.029],[-.028,.024,.043]],.0023);
   }
-  for(const [fraction,angle] of [[.75,-.14],[.87,.095]]){
-    const s=new THREE.Group();s.position.set(.563,0,far+(near-far)*fraction);s.rotation.y=angle;group.add(s);
+  for(const [fraction,angle] of [[.17,-.17],[.32,.13]]){
+    const s=new THREE.Group();s.position.set(.422,0,far+(near-far)*fraction);s.rotation.y=angle;group.add(s);
     outsole(s,stuff.shoe,.014,.011,.001);outsole(s,stuff.sole,.029,.015);
-    shoeArch(s,stuff.shoe,[[-.131,.014,.004],[-.119,.038,.017],[-.093,.049,.031],[-.058,.049,.034],[-.021,.047,.045],[.027,.044,.065],[.070,.044,.070],[.109,.041,.064],[.127,.024,.038]],.028);
-    oval(s,stuff.meshToe,-.090,.053,0,.034,.011,.034);
+    shoeArch(s,stuff.trainerUpper,[[-.131,.014,.004],[-.119,.038,.017],[-.093,.049,.031],[-.058,.049,.034],[-.021,.047,.045],[.027,.044,.065],[.070,.044,.070],[.109,.041,.064],[.127,.024,.038]],.028);
+    oval(s,stuff.trainerUpper,-.090,.053,0,.034,.011,.034);
     const tongue=oval(s,stuff.meshToe,.005,.082,0,.052,.009,.028);tongue.rotation.z=.36;
     oval(s,stuff.inner,.081,.095,0,.034,.006,.028);
     const collar=[];for(let k=0;k<=10;k++){
@@ -448,7 +464,7 @@ function shoePair(group,stuff){
       cord(s,stuff.lace,[[x,y,-.025],[x+.005,y+.008,-.012],[x+.014,y+.006,.016],[x+.015,y+.001,.024]],.0018);
       cord(s,stuff.lace,[[x,y,.024],[x+.008,y+.009,0],[x+.014,y+.002,-.023]],.0017);
     }
-    sideMark(s,stuff.ochre,-1);sideMark(s,stuff.ochre,1);
+    sideMark(s,stuff.shoe,-1);sideMark(s,stuff.shoe,1);
   }
 }
 function makeBed(parts, side, stuff) {
@@ -459,10 +475,13 @@ function makeBed(parts, side, stuff) {
   const length = near - far, middle = (near+far)/2, cx = (inside+outside)/2;
   block(group, stuff.darkWood, cx, .301, middle, .985, .13, length);
   block(group, stuff.mattress, cx, .405, middle, .96, .09, length-.04);
-  block(group, stuff.wood, inside, .265, middle, .046, .226, length+.025);
+  const baseBottom = night ? .152 : .060;
+  const sideHeight = .378 - baseBottom;
+  const sideY = baseBottom + sideHeight / 2;
+  block(group, stuff.wood, inside, sideY, middle, .046, sideHeight, length+.025);
   block(group, stuff.edge, inside-.006, .387, middle, .063, .031, length+.034);
   for (const z of [far+.013, near-.013]) {
-    block(group, stuff.wood, cx, .27, z, 1.005, .228, .038);
+    block(group, stuff.wood, cx, sideY, z, 1.005, sideHeight, .038);
     for (const x of [inside+.035, outside-.045]) {
       block(group, stuff.darkWood, x, .161, z, .061, .316, .067);
       pipe(group, stuff.metal, x, .94, z, .012, 1.075, 'y');
@@ -483,7 +502,7 @@ function makeBed(parts, side, stuff) {
   }
   for (const fraction of [.34,.67]) {
     const z = far + length*fraction;
-    block(group, stuff.seam, inside-.024, .261, z, .002, .212, .004);
+    block(group, stuff.seam, inside-.024, sideY, z, .002, sideHeight-.008, .004);
   }
   mainCurtain(group, night, night ? stuff.blueCurtain : stuff.blackCurtain);
   canopy(group, night, stuff);
@@ -498,9 +517,12 @@ function makeBed(parts, side, stuff) {
     return [x,THREE.MathUtils.lerp(bottom,top,v),z,.87+.085*v+.026*fold];
   });
   lining.name = 'Plain wall-side curtain lining';
-  block(group,stuff.wood,outside-.012,.266,middle,.030,.224,length+.020);
+  block(group,stuff.wood,outside-.012,sideY,middle,.030,sideHeight,length+.020);
   block(group,stuff.edge,outside-.012,.387,middle,.038,.029,length+.024);
-  if(!night)shoePair(group,stuff);
+  if(!night){
+    shoePair(group,stuff);
+    addBedEndLuggage(group);
+  }
   parts.add(group);
 }
 
@@ -508,14 +530,19 @@ export function makeBeds() {
   const parts = new THREE.Group();
   parts.name = 'Curtained beds';
   const standard = color => new THREE.MeshStandardMaterial({color, roughness:.79});
+  // Rotate the grain so it follows the long edge of each bed board.
+  const bedVeneer = woodMap.clone();
+  bedVeneer.rotation = Math.PI / 2;
+  bedVeneer.repeat.set(1.1, 0.7);
+  bedVeneer.needsUpdate = true;
   const stuff = {
-    wood:standard('#d1bd9f'), edge:standard('#dfc49b'),
+    wood:new THREE.MeshStandardMaterial({color:'#d1bd9f',map:bedVeneer,roughness:.64}), edge:standard('#dfc49b'),
     darkWood:standard('#87725c'), mattress:standard('#c7c2b1'),
     seam:standard('#8a7b67'), metal:standard('#dedfd8'),
     rubber:standard('#797970'), slipper:standard('#a7a599'), footbed:standard('#868579'),tread:standard('#969588'),
     inner:standard('#191b1a'), sole:standard('#d1d0c4'), shoe:standard('#222729'),meshToe:standard('#3a4040'),
-    lace:standard('#646862'),ochre:new THREE.MeshStandardMaterial({color:'#a97845',roughness:.60,side:THREE.DoubleSide}),
-    blueCurtain:fabric('#131f27',curtainTexture('night'),'blue'),
+    lace:standard('#373a37'),trainerUpper:standard('#c6c5b8'),
+    patch:fabric('#c7ae75'), blueCurtain:fabric('#131f27',curtainTexture('night'),'blue'),
     blackCurtain:fabric('#1f1f20',curtainTexture('black'),'black'),
     grayCanopy:addSurfaceGrain(fabric('#c6c5b6'),'woven',12,6,.20),
     darkCanopy:addSurfaceGrain(fabric('#9a9b94'),'woven',12,6,.16), navyLining:fabric('#1b2a32')

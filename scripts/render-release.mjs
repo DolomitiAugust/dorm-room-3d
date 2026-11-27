@@ -8,7 +8,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const directory = process.argv[2] ? path.resolve(process.argv[2]) : fileURLToPath(new URL('../docs/', import.meta.url));
 const modulePath = process.env.PLAYWRIGHT_CORE_MODULE;
 const { chromium } = await import(modulePath ? pathToFileURL(path.resolve(modulePath)).href : 'playwright-core');
-const views = ['空间总览', '中央过道', '左侧书桌', '右侧书桌', '面向阳台', '阳台洗漱区', '卫生间', '俯看布局'];
+const views = ['空间总览', '中央过道', '左侧书桌', '右侧书桌', '黑帘床尾', '面向阳台', '阳台洗漱区', '卫生间', '俯看布局'];
 const prefix = '/dorm-room-3d/';
 
 async function startServer() {
@@ -163,6 +163,10 @@ try {
     if(i===0) preview=Buffer.from(frame.webp,'base64');
     console.log('Verified view: '+name);
   }
+  for (const [hash,name] of [['bed-end','黑帘床尾'],['left','左侧书桌'],['right','右侧书桌']]) {
+    await page.evaluate(h=>{location.hash=h;},hash);
+    await page.waitForFunction(label=>document.querySelector('#view-name').textContent===label,name);
+  }
   assert(preview.toString('ascii',0,4)==='RIFF' && preview.toString('ascii',8,12)==='WEBP');
   assert.equal(preview.readUInt32LE(4)+8,preview.length);
   await checkWalking(page);
@@ -173,6 +177,12 @@ try {
   assert.equal(download.suggestedFilename(),'dorm-room.glb');
   const model=await readFile(await download.path());
   const gltf=validateModel(model);
+  for (const name of ['Grey zippered mesh bed end', 'Ivory zipper piping', 'Upright ribbed grey suitcase', 'Olive coat draped over luggage']) {
+    assert(gltf.nodes.some(n=>n.name===name && Number.isInteger(n.mesh)), 'Missing bed-end detail: '+name);
+  }
+  const chairMesh = gltf.materials.find(m=>m.name==='Left office chair open weave');
+  assert(chairMesh?.alphaMode==='MASK' && chairMesh.doubleSided && chairMesh.pbrMetallicRoughness.baseColorTexture, 'Missing perforated chair back');
+  assert(gltf.materials.some(m=>m.name==='Clear reusable bottle' && m.alphaMode==='BLEND'), 'Missing clear bottle on the right desk');
   const doorNode=gltf.nodes.find(node=>node.name==='Inward-opening bathroom door');
   assert(doorNode?.matrix, 'Missing bathroom door transform');
   const m=doorNode.matrix;

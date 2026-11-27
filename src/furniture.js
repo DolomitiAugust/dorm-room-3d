@@ -1,7 +1,10 @@
 import * as THREE from 'three';
+import { woodMap, clothMap } from './furniture-finishes.js';
+import { furnishRightDesk } from './right-desk-detail.js';
+import { addLeftDeskDetails, addLeftTaskChair } from './left-desk-detail.js';
 
 const palette = {
-  maple: '#c8ad84', side: '#bda380', grain: '#baa17e', edge: '#d7c29e',
+  drawer: '#cab597', maple: '#c8ad84', side: '#bda380', grain: '#baa17e', edge: '#d7c29e',
   recess: '#a58d70', board: '#cdbc99', charcoal: '#292a2b', graphite: '#414244',
   silver: '#979b96', black: '#252526', denim: '#3e4b60', blue: '#788ca6',
   clay: '#936c5c', plum: '#664152', plumEdge: '#4c3241', ink: '#282630',
@@ -12,31 +15,9 @@ const vector = (x,y,z) => new THREE.Vector3(x,y,z);
 const unitBox = new THREE.BoxGeometry(1,1,1);
 const up = vector(0,1,0);
 const fabrics = { iron:'#25272a', ink:'#303138', faded:'#62616c', cotton:'#d4d1c3', grey:'#b2b3ae', beige:'#aaa18a', navy:'#404759', straw:'#be9b69' };
-const boards=new Set(['maple','side','edge','recess','board']);
+const boards=new Set(['maple','side','edge','recess','board','drawer']);
 const clothColors=new Set([...Object.keys(fabrics),'plum','plumEdge','denim','pale','linen','ochre','rose','tweed']);
 Object.assign(palette,{ochre:'#e3b547',rose:'#c6937e',tweed:'#94999a',paper:'#efebd9',binding:'#93674d',sole:'#b5ac96'});
-
-function surfaceMap(wood) {
-  const w=128,h=256,pixels=new Uint8Array(w*h*4);
-  let seed=11293;
-  const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
-  for(let y=0;y<h;y++) for(let x=0;x<w;x++) {
-    const u=x/w, v=y/h, tau=2*Math.PI;
-    const grain=u+0.011*Math.sin(tau*(v+u))+0.012*Math.sin(tau*(2*v+u*3));
-    const knots=Math.cos(tau*(u*4+0.48*Math.cos(tau*v)));
-    const shade=wood ? 245+4*knots+3.1*Math.sin(tau*grain*31)-13*Math.pow(Math.max(0,Math.cos(tau*(grain*11+0.16*knots))),14)+4*(rand()-.5)
-      : 243+5*Math.cos(tau*x/4)*Math.cos(tau*y/4)+6*(rand()-.5);
-    const k=(x+w*y)*4;
-    pixels[k]=Math.round(shade); pixels[k+1]=Math.round(shade-(wood?1.5:0));
-    pixels[k+2]=Math.round(shade-(wood?4:0)); pixels[k+3]=255;
-  }
-  const t=new THREE.DataTexture(pixels,w,h,THREE.RGBAFormat);
-  t.name=wood?'Maple veneer':'Woven textile';
-  t.colorSpace=THREE.SRGBColorSpace; t.wrapS=t.wrapT=THREE.RepeatWrapping;
-  t.magFilter=THREE.LinearFilter; t.minFilter=THREE.LinearMipmapLinearFilter;
-  t.generateMipmaps=true; t.needsUpdate=true; return t;
-}
-const woodMap=surfaceMap(true), clothMap=surfaceMap(false);
 
 function material(color) {
   const mat=new THREE.MeshStandardMaterial({
@@ -135,81 +116,6 @@ function book(p,x,y,z,w,h,d,cover,lean=0){
   roundBlock(b,0,h/2,d/2,w,h,.006,.002,cover);
   for (const yy of [.21,.76,.80]) box(b,0,h*yy,d/2+.004,w*.60,.0014,.001,'linen');
 }
-function essentials(p,level,style) {
-  const y=level+.016;
-  if(style==='books') {
-    for(const [i,w] of [.028,.023,.030,.018,.025,.026].entries()){
-      book(p,-.345+i*.033,y,-.060,w,.154+(i%3)*.025,.127,['paper','binding','plum','blue','paper','linen'][i],i<3?-.045:.05);
-    }
-    roundBlock(p,.24,y+.036,-.087,.18,.065,.13,.013,'linen');
-    box(p,.24,y+.071,-.087,.184,.012,.137,'paper');
-    const triangle=group(p,.10,y+.011,-.172);
-    for(const s of [-1,1]) rod(triangle,[s*.051,0,0],[0,.076,0],.0028,'white');
-    rod(triangle,[-.051,0,0],[.051,0,0],.0028,'white');
-    return;
-  }
-  if(style==='top') {
-    for(const [x,z,r] of [[-.33,-.085,.048],[-.25,-.14,.046],[-.18,-.067,.043]]){
-      can(p,x,y+.040,z,r,.080,'white'); can(p,x,y+.082,z,r*1.035,.01,'graphite');
-      can(p,x,y+.042,z,r*1.004,.015,'blue');
-    }
-    for(let i=0;i<3;i++) {
-      const folded=roundBlock(p,.197+(i%2)*.03,y+.026+i*.040,-.11,.23-i*.016,.049,.132,.020,i%2?'cotton':'olive');
-      folded.rotation.z=.033*(i-1);
-    }
-    return;
-  }
-  for(const [x,z,h,r,c] of [[-.32,-.10,.084,.045,'glass'],[-.212,-.075,.077,.040,'linen'],[.016,-.16,.137,.032,'white'],[.128,-.106,.167,.026,'graphite'],[.223,-.072,.135,.031,'glass'],[.337,-.079,.104,.025,'white']])
-    bottle(p,x,y,z,r,h,c);
-  for(let i=0;i<2;i++) {
-    const cloth=roundBlock(p,-.126,y+.028+i*.038,-.02,.17,.046,.09,.021,i?'cotton':'olive');
-    cloth.rotation.y=.11;
-  }
-}
-function keys(p,x,y,z,width,depth,laptop) {
-  const keyColor=laptop?'charcoal':'white';
-  for(let row=0;row<5;row++) {
-    const columns=row===4?7:14;
-    const pitch=width/14;
-    for(let col=0;col<columns;col++) {
-      const start=row===4?[-6.5,-5.4,-4.3,-1.0,2.7,4.5,6][col]:col-6.5;
-      const size=row===4&&col===3?5.2:0.82;
-      box(p,x+pitch*start,y,z+depth*(row/5-.4),pitch*size,.0023,depth*.155,keyColor);
-    }
-  }
-}
-function headphone(p) {
-  const h=group(p,-.35,1.215,-.018,-.20);
-  cable(h,[[-.062,-.028,0],[-.066,.039,0],[-.040,.083,.002],[.011,.089,.005],[.055,.064,0],[.065,-.019,0]],.008,'charcoal',18);
-  for(const s of [-1,1]) {
-    oval(h,s*.064,-.03,.001,.018,.037,.029,'graphite');
-    oval(h,s*.049,-.030,.002,.008,.029,.022,'black');
-  }
-  cable(p,[[-.409,1.187,-.011],[-.394,.989,.017],[-.383,.805,.063],[-.266,.791,.076]],.0024,'black');
-}
-function workSurface(p,left) {
-  if(left){
-    keys(p,.017,.803,.113,.28,.085,false);
-    const mouse=oval(p,.248,.812,.075,.026,.018,.039,'graphite'); mouse.rotation.y=-.12;
-    cable(p,[[.251,.811,.049],[.276,.794,-.007],[.315,.795,-.061],[.239,.794,-.147],[.134,.801,-.165]],.0024,'graphite');
-    cable(p,[[-.13,.799,.076],[-.207,.794,.044],[-.255,.791,.104],[-.308,.793,.047],[-.26,.798,-.093]],.0022,'white');
-    for(const [x,z,c] of [[.301,.186,'ochre'],[.318,.171,'plum']]) {
-      const pencil=rod(p,[x-.06,.797,z-.020],[x+.04,.797,z+.014],.0024,c);
-      pencil.castShadow=false;
-    }
-    headphone(p);
-  } else {
-    cable(p,[[-.105,.798,-.065],[-.181,.794,-.02],[-.24,.797,.136],[-.31,.793,.103],[-.263,.795,-.09]],.0028,'black',20);
-    const plug=box(p,-.264,.8,-.094,.025,.014,.043,'white');plug.rotation.y=.66;
-    box(p,.28,.796,-.05,.095,.012,.145,'graphite').rotation.y=.18;
-    const strip=roundBlock(p,-.32,.798,-.15,.175,.021,.051,.007,'white');
-    strip.rotation.y=.12;
-    for(const xx of [-.373,-.328,-.281]) for(const s of [-1,1])
-      box(p,xx+s*.004,.81,-.15+(xx+.32)*-.1,.002,.001,.009,'graphite');
-    cable(p,[[-.324,.808,-.143],[-.343,.872,-.118],[-.310,.916,-.087],[-.273,.886,-.082],[-.258,.811,-.095]],.0026,'white');
-    bottle(p,.348,.786,-.167,.017,.113,'glass','graphite');
-  }
-}
 function luggage(p,left) {
   const bag = group(p,left?0.015:0,2.12,-0.10,left?-0.04:0.045);
   const w=left?0.85:0.82, h=left?0.285:0.38, d=0.38;
@@ -245,104 +151,29 @@ function luggage(p,left) {
     for(const sign of [-1,1]) oval(duffel,sign*.37,.012,-.025,.078,.057,.14,'plum');
   }
 }
-function chair(scene,left) {
-  const p = group(scene,left?-1.01:0.70,0,left?-1.82:-1.44,left?Math.PI-0.17:Math.PI/2-0.16);
-  for (const x of [-0.175,0.175]) {
-    for (const z of [-0.155,0.155]) {
-      rod(p,[x*1.1,0.022,z*1.15],[x,0.443,z],0.013,left?'graphite':'silver');
-    }
-    rod(p,[x,0.431,-0.155],[x,0.80,-0.209],0.014,'silver');
-  }
-  roundBlock(p,0,0.448,0,0.405,0.047,0.405,0.018,left?'charcoal':'linen');
-  const back=roundBlock(p,0,0.695,-0.19,0.393,0.216,0.035,0.029,left?'graphite':'board');
-  back.rotation.x=-0.075;
-  // Loose clothing obscures the seat backs in the source.
-  const drape=group(p,-.022,.824,-.208,-.08);
-  foldedCloth(drape,-.033,0,-.016,.27,.46,0,left?'beige':'iron',.9);
-  foldedCloth(drape,.10,-.077,.021,.16,.29,0,left?'iron':'pale',2.6);
-  const seat=oval(p,.055,.493,.040,.16,.047,.107,left?'iron':'pale');
-  seat.rotation.y=-.28;
-  if(left) {
-    for(const x of [-0.198,0.198]) {
-      box(p,x,0.63,0,0.04,0.025,0.22,'linen');
-      rod(p,[x,0.458,0.04],[x,0.62,0.04],0.012,'graphite');
-    }
-  }
-}
+const deskKit = { group,box,rod,can,cable,oval,roundBlock,woodDoor,bottle,book,
+  mesh,foldedCloth,clothVolume,garment };
+
 function studyUnit(scene,left) {
   const p = group(scene,left?-1.074:1.237,0,left?-2.495:-1.413,left?0:-Math.PI/2);
   deskSide(p,-0.465); deskSide(p,0.465);
   box(p,0,1.41,-0.296,0.91,1.35,0.024,'recess');
   roundBlock(p,0,0.765,0,0.92,0.04,0.57,0.012,'maple');
-  box(p,0,0.708,0.236,0.915,0.075,0.053,'maple');
+  box(p,0,0.689,0.236,0.915,0.125,0.053,'drawer');
   box(p,0,0.766,0.292,0.91,0.033,0.014,'edge');
-  box(p,0,0.69,0.266,0.024,0.011,0.012,'silver');
-  for(const y of (left?[1.40,1.74,2.10]:[1.12,1.40,2.10])) {
+  for(const y of (left?[1.40,2.10]:[1.12,1.40,2.10])) {
     box(p,0,y,-0.13,0.923,0.025,0.345,'maple');
     box(p,0,y,0.044,0.925,0.026,0.007,'edge');
   }
   if(left) {
-    essentials(p,1.40,'books'); essentials(p,1.74,'top');
-    const nearWallDoor=woodDoor(p,-0.456,1.747,0.052,0.448,0.67,-1.41);
-    woodDoor(p,0.456,1.747,0.052,0.448,0.67,1.31);
-    cable(nearWallDoor,[[.207,.240,-.026],[.207,.257,-.042],[.207,.232,-.059],[.207,.201,-.058]],.004,'silver');
-    for(const s of [-1,1]) rod(nearWallDoor,[.207,.197,-.058],[.207+.113*s,.143,-.058],.003,'silver',6);
-    rod(nearWallDoor,[.095,.143,-.058],[.319,.143,-.058],.003,'silver');
-    foldedCloth(nearWallDoor,.203,.140,-.062,.211,.328,0,'rose',1.23);
-    const rail=group(p,.453,1.87,.302);
-    for (const zz of [-.14,.12]) rod(rail,[-.081,0,zz],[.013,0,zz],.004,'silver');
-    rod(rail,[.013,0,-.14],[.013,0,.12],.007,'silver');
-    for (const [zz,drop,w,len,c] of [[-.042,.034,.205,.435,'ochre'],[.068,.212,.29,.964,'tweed']]) {
-      cable(rail,[[0,.033,zz],[.036,.026,zz],[.043,-drop,zz+.009]],.0047,'silver');
-      foldedCloth(rail,.052,-drop-.002,zz,w,len,Math.PI*.46,c,zz+1.6);
-    }
-    box(p,0,1.382,-0.015,0.62,0.017,0.060,'warm');
-    const light=new THREE.PointLight(0xffb36b,1.0,1.1,2);
-    light.position.set(0,1.31,0.10); p.add(light);
-    box(p,0.025,1.005,-0.099,0.50,0.285,0.034,'charcoal');
-    box(p,0.025,1.009,-0.079,0.468,0.256,0.008,'screen');
-    box(p,0.025,0.833,-0.094,0.024,0.072,0.031,'graphite');
-    box(p,0.025,0.80,-0.081,0.14,0.009,0.088,'graphite');
-    roundBlock(p,0.014,0.794,0.11,0.293,0.013,0.107,0.005,'silver');
+    addLeftDeskDetails(p,deskKit);
+    addLeftTaskChair(scene,deskKit);
   } else {
-    essentials(p,1.12,'toiletries');
     woodDoor(p,-0.456,1.747,0.052,0.449,0.67,0);
     woodDoor(p,0.456,1.747,0.052,0.449,0.67,0);
-    const laptop=group(p,0.095,0.793,-0.035,0.055);
-    roundBlock(laptop,0,0,0.045,0.34,0.017,0.21,0.008,'graphite');
-    keys(laptop,0,.011,.028,.304,.087,true);
-    box(laptop,0,.0098,.117,.071,.001,.038,'silver');
-    const display = group(laptop,0,0.012,-0.051);
-    display.rotation.x=-0.18;
-    box(display,0,0.104,0,0.336,0.208,0.013,'charcoal');
-    box(display,0,0.106,0.007,0.313,0.180,0.003,'screen');
-    for(let i=0;i<3;i++) {
-      for(const xx of [-0.055,0.055]) {
-        const shoe=group(p,-.25+i*.24+xx,0,-.064,.075*(i-1));
-        roundBlock(shoe,0,.030,0,.085,.020,.204,.008,'sole');
-        oval(shoe,0,.049,.010,.040,.027,.102,i%2?'graphite':'linen');
-        oval(shoe,0,.068,-.031,.035,.033,.060,i%2?'graphite':'linen');
-        oval(shoe,0,.092,-.045,.020,.006,.029,'charcoal');
-        for(let k=0;k<3;k++) rod(shoe,[-.021,.077,.002+k*.011],[.020,.077,.010+k*.011],.0023,'white');
-      }
-    }
+    furnishRightDesk(p,scene,deskKit);
   }
-  can(p,-0.287,0.856,0.131,0.034,0.14,left?'graphite':'white');
-  const note=box(p,0.304,0.791,0.115,0.132,0.006,0.171,'white');
-  note.rotation.y=0.19;
-  if(left) {
-    box(p,.339,.795,-.16,.089,.022,.119,'binding').rotation.y=.07;
-    box(p,.335,.811,-.16,.088,.009,.117,'paper').rotation.y=.07;
-    const cup=mesh(p,new THREE.LatheGeometry([[0,0],[.027,0],[.034,.066],[.029,.066],[.024,.009],[0,.009]].map(a=>new THREE.Vector2(...a)),18),'glass',.348,.817,-.157);
-    for(const [ox,oz,hh,cc] of [[.008,0,.112,'graphite'],[-.015,.002,.104,'plum'],[.001,-.008,.127,'straw']]){
-      rod(cup,[ox,0.019,oz],[ox*2,hh,oz*2],.0028,cc);
-    }
-    const journal=box(p,-.210,.792,-.110,.108,.008,.145,'binding');journal.rotation.y=-.21;
-    const stack=box(p,-.209,.798,-.108,.096,.005,.133,'paper');stack.rotation.y=-.21;
-  }
-  workSurface(p,left);
   luggage(p,left);
-  chair(scene,left);
 }
 
 // Each ring is [height, centerX, halfWidth, halfDepth, centerZ]. Shifting ring
@@ -458,10 +289,13 @@ function batch(source,name) {
       obj.getWorldPosition(light.position); lights.push(light); return;
     }
     if(!obj.isMesh) return;
-    const geo=obj.geometry.index?obj.geometry.toNonIndexed():obj.geometry.clone();
+    const geo=obj.geometry.clone();
     geo.applyMatrix4(obj.matrixWorld);
-    if(!groups.has(obj.material)) groups.set(obj.material,{p:[],n:[],uv:[]});
+    if(!groups.has(obj.material)) groups.set(obj.material,{p:[],n:[],uv:[],indices:[]});
     const bucket=groups.get(obj.material);
+    const start=bucket.p.length/3, index=geo.getIndex();
+    const count=index ? index.count : geo.getAttribute('position').count;
+    for(let i=0;i<count;i++) bucket.indices.push(start+(index?index.getX(i):i));
     for(const [key,attr] of [['p','position'],['n','normal']]) {
       const data=geo.getAttribute(attr).array;
       for(let k=0;k<data.length;k++) bucket[key].push(data[k]);
@@ -472,17 +306,19 @@ function batch(source,name) {
         const nx=Math.abs(normal.getX(i)),ny=Math.abs(normal.getY(i)),nz=Math.abs(normal.getZ(i));
         const x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i);
         if(ny>nx&&ny>nz) bucket.uv.push(x*1.24,z*.86);
+        else if (obj.material.name==='drawer') bucket.uv.push(y*1.84,(nx>nz?z:x)*.78);
         else bucket.uv.push((nx>nz?z:x)*1.84,y*.78);
       } else bucket.uv.push(uv.getX(i),uv.getY(i));
     }
     geo.dispose();
   });
   const result=new THREE.Group(); result.name=name;
-  for(const [mat,{p,n,uv}] of groups) {
+  for(const [mat,{p,n,uv,indices}] of groups) {
     const geometry=new THREE.BufferGeometry();
     geometry.setAttribute('position',new THREE.Float32BufferAttribute(p,3));
     geometry.setAttribute('normal',new THREE.Float32BufferAttribute(n,3));
     geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+    geometry.setIndex(indices);
     geometry.computeBoundingSphere();
     const obj=new THREE.Mesh(geometry,mat); obj.castShadow=true; obj.receiveShadow=true;
     result.add(obj);
