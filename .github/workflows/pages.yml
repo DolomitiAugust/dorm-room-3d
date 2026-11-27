@@ -34,7 +34,7 @@ jobs:
       - name: Install the browser test runner
         run: |
           npm install --prefix "$RUNNER_TEMP/room-browser" --no-save --package-lock=false --ignore-scripts --no-audit --no-fund playwright-core@1.65.1
-          node "$RUNNER_TEMP/room-browser/node_modules/playwright-core/cli.js" install --with-deps --only-shell chromium
+          node "$RUNNER_TEMP/room-browser/node_modules/playwright-core/cli.js" install --only-shell chromium
           echo "PLAYWRIGHT_CORE_MODULE=$RUNNER_TEMP/room-browser/node_modules/playwright-core/index.mjs" >> "$GITHUB_ENV"
       - name: Test views and walking, render preview and export model
         run: node scripts/render-release.mjs
