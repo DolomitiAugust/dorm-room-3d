@@ -2,9 +2,11 @@
 
 [打开交互式 3D 场景](https://dolomitiaugust.github.io/dorm-room-3d/) · [下载 GLB 模型](https://dolomitiaugust.github.io/dorm-room-3d/dorm-room.glb)
 
-![寝室、阳台和卫生间的三维剖视图](docs/preview.webp)
+[查看左侧书桌](https://dolomitiaugust.github.io/dorm-room-3d/#left) · [查看右侧书桌](https://dolomitiaugust.github.io/dorm-room-3d/#right)
 
-模型根据 14 张照片手工确定布局，再用 Three.js 生成几何和材质。两侧带床帘的床沿过道摆放，靠灰门一端是书桌和挂衣架。另一端的玻璃门通向阳台，面向栏杆时，左边是洗手台，右边是带淋浴和蹲厕的卫生间。所有尺寸均按照片估算。围帘内部和室外楼景缺少完整依据，已简化。发布的纹理由程序绘制，原始照片保存在本机。
+![寝室、阳台和卫生间的三维剖视图](https://dolomitiaugust.github.io/dorm-room-3d/preview.webp)
+
+模型根据 14 张照片确定布局，再用 Three.js 生成几何和材质。两侧带床帘的床沿过道摆放，靠灰门一端是书桌和挂衣架。左书架背靠灰门所在墙面，开口朝床和阳台。右书架沿长墙摆在蓝帘床尾。另一端的玻璃门通向阳台，面向栏杆时，左边是洗手台，右边是带淋浴和蹲厕的卫生间。所有尺寸均按照片估算。围帘内部和室外楼景缺少完整依据，已简化。发布的纹理由程序绘制，原始照片保存在本机。
 
 ## 操作
 
@@ -35,4 +37,4 @@ python -m http.server 8000 --bind 127.0.0.1 --directory docs
 | `src/bathroom.js` | 卫生间、淋浴、蹲厕和排气扇 |
 | `src/viewer.js`、`src/walk.js` | 视角、墙体剖切、空间示意图与走动范围 |
 
-改动后运行 `npm run build` 更新网页。如需同步可下载模型，在本地打开 `http://127.0.0.1:8000/?export`，于浏览器开发者控制台运行 `await window.exportDormModel()`，用下载的文件更新 `docs/dorm-room.glb`。导出包含完整墙面和顶面。镜面在网页里实时反射，在 GLB 中使用可移植的金属材质。站点从 main 分支的 docs 目录发布。
+改动后运行 `npm run build` 更新网页。如需同步可下载模型，在本地打开 `http://127.0.0.1:8000/?export`，于浏览器开发者控制台运行 `await window.exportDormModel()`，用下载的文件更新 `docs/dorm-room.glb`。导出包含完整墙面和顶面。镜面在网页里实时反射，在 GLB 中使用可移植的金属材质。每次推送到 main，GitHub Actions 会重新构建网页，在 Chromium 中检查八个视角和走动操作，生成模型和预览图，并将验证通过的版本部署到 GitHub Pages。

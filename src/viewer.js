@@ -270,7 +270,12 @@ function start(renderer) {
     if (Math.abs(camera.aspect-oldAspect) > 0.15 && !walk.active && !views[active].inside) applyView(active,false);
     invalidate();
   };
-  resize(); applyView(0,false);
+  function openLinkedView() {
+    const index = views.findIndex(view => '#' + view.id === location.hash);
+    applyView(index < 0 ? 0 : index, false);
+  }
+  resize(); openLinkedView();
+  window.addEventListener('hashchange', openLinkedView);
   new ResizeObserver(resize).observe(stage);
   canvas.addEventListener('webglcontextlost', event => { event.preventDefault(); fallback(); });
   canvas.addEventListener('webglcontextrestored', () => location.reload());
