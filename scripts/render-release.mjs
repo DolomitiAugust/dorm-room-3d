@@ -10,6 +10,13 @@ const modulePath = process.env.PLAYWRIGHT_CORE_MODULE;
 const { chromium } = await import(modulePath ? pathToFileURL(path.resolve(modulePath)).href : 'playwright-core');
 const views = ['空间总览', '中央过道', '左侧书桌', '右侧书桌', '黑帘床尾', '面向阳台', '阳台洗漱区', '卫生间', '俯看布局'];
 const prefix = '/dorm-room-3d/';
+const plates = [
+  {view:'overview', name:'空间总览', file:'preview.webp', zoom:0},
+  {view:'left', name:'左侧书桌', file:'study-left.webp', zoom:2},
+  {view:'right', name:'右侧书桌', file:'study-right.webp', zoom:3},
+  {view:'bed-end', name:'黑帘床尾', file:'study-bed-end.webp', zoom:0},
+];
+const plateWidth=1152, plateHeight=632;
 
 async function startServer() {
   const types = {'.js':'text/javascript', '.css':'text/css', '.html':'text/html; charset=utf-8',
@@ -44,11 +51,11 @@ async function nextPaint(page) {
 
 // Decode the composited WebGL image. Reading the source canvas after its frame
 // is presented can return an empty buffer when preserveDrawingBuffer is false.
-async function checkFrame(page, overview) {
+async function checkFrame(page, saveImage=false) {
   const png = await page.locator('#model').screenshot({
-    type:'png', style:'#stage > :not(#model) { visibility: hidden !important; }',
+    type:'png', style:'#stage :not(#model):not(:has(#model)) { visibility: hidden !important; }',
   });
-  const result = await page.evaluate(async ({data,overview}) => {
+  const result = await page.evaluate(async ({data,saveImage}) => {
     const raw = Uint8Array.from(atob(data), c => c.charCodeAt(0));
     const bitmap = await createImageBitmap(new Blob([raw], {type:'image/png'}));
     const sample = document.createElement('canvas'); sample.width=48; sample.height=36;
@@ -61,14 +68,14 @@ async function checkFrame(page, overview) {
       histogram.set(key,(histogram.get(key) || 0)+1);
     }
     let webp;
-    if (overview) {
+    if (saveImage) {
       const full = document.createElement('canvas'); full.width=bitmap.width; full.height=bitmap.height;
       full.getContext('2d').drawImage(bitmap,0,0);
       webp=full.toDataURL('image/webp',.91).split(',')[1];
     }
     bitmap.close();
     return {colors:histogram.size, dominant:Math.max(...histogram.values())/(48*36), sample:sample.toDataURL(), webp};
-  }, {data:png.toString('base64'),overview});
+  }, {data:png.toString('base64'),saveImage});
   assert(result.colors>=8 && result.dominant<.97, 'The model canvas contains too little visible geometry');
   return {hash:createHash('sha256').update(result.sample).digest('hex'), webp:result.webp};
 }
@@ -79,6 +86,33 @@ async function selectView(page, name) {
   await nextPaint(page);
   assert.equal(await button.getAttribute('aria-pressed'),'true');
   assert.equal((await page.locator('#view-name').textContent()).trim(),name);
+}
+
+// Capture at a fixed aspect ratio independently of the notebook page layout.
+async function renderPlates(page) {
+  await page.evaluate(()=>document.body.append(document.querySelector('#stage')));
+  await page.addStyleTag({content:`
+    #stage { position:fixed!important; inset:0 auto auto 0!important; z-index:9999!important;
+      width:${plateWidth}px!important; height:${plateHeight}px!important; min-height:0!important;
+      max-width:none!important; max-height:none!important; margin:0!important; padding:0!important;
+      border:0!important; border-radius:0!important; box-shadow:none!important; transform:none!important; }
+    #stage::before,#stage::after { content:none!important; }
+    #model { width:100%!important; height:100%!important; }
+  `});
+  await nextPaint(page);
+  const images=new Map();
+  for (const plate of plates) {
+    await page.evaluate(view=>{location.hash=view;},plate.view);
+    await page.waitForFunction(name=>document.querySelector('#view-name').textContent===name,plate.name);
+    for (let i=0;i<plate.zoom;i++) await page.locator('#zoom-in').evaluate(button=>button.click());
+    await nextPaint(page);
+    const frame=await checkFrame(page,true);
+    const image=Buffer.from(frame.webp,'base64');
+    assert(image.toString('ascii',0,4)==='RIFF' && image.toString('ascii',8,12)==='WEBP');
+    assert.equal(image.readUInt32LE(4)+8,image.length);
+    images.set(plate.file,image);
+  }
+  return images;
 }
 
 async function checkWalking(page) {
@@ -141,9 +175,16 @@ try {
     viewport:{width:1360,height:860}, deviceScaleFactor:1, reducedMotion:'reduce', serviceWorkers:'block',
   });
   const failures=[];
+  const pendingImagePaths=new Set(plates.map(p=>prefix+p.file));
+  // The page can request gallery art before the first clean build has made it.
+  // Only the capture pass gets a placeholder. Verify every published image below.
+  let capturing=true;
+  const pixel=Buffer.from('R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==','base64');
   await context.route('**/*',async route=>{
     const url=new URL(route.request().url());
-    if(url.origin===origin || ['data:','blob:'].includes(url.protocol)) await route.continue();
+    if(capturing && url.origin===origin && pendingImagePaths.has(url.pathname))
+      await route.fulfill({status:200,contentType:'image/gif',headers:{'cache-control':'no-store'},body:pixel});
+    else if(url.origin===origin || ['data:','blob:'].includes(url.protocol)) await route.continue();
     else { failures.push('External request: '+url.origin); await route.abort(); }
   });
   const page=await context.newPage();
@@ -154,21 +195,27 @@ try {
   await page.locator('#stage[data-ready="true"]').waitFor({timeout:60000});
   assert(await page.locator('#fallback').isHidden(),'WebGL fallback is active');
   assert.equal(await page.locator('#views button').count(),views.length);
-  const frames=new Set(); let preview;
-  for(const [i,name] of views.entries()) {
+  const frames=new Set();
+  for(const name of views) {
     await selectView(page,name);
-    const frame=await checkFrame(page,i===0);
+    const frame=await checkFrame(page);
     assert(!frames.has(frame.hash),'Two views rendered identically: '+name);
     frames.add(frame.hash);
-    if(i===0) preview=Buffer.from(frame.webp,'base64');
     console.log('Verified view: '+name);
   }
   for (const [hash,name] of [['bed-end','黑帘床尾'],['left','左侧书桌'],['right','右侧书桌']]) {
     await page.evaluate(h=>{location.hash=h;},hash);
     await page.waitForFunction(label=>document.querySelector('#view-name').textContent===label,name);
   }
-  assert(preview.toString('ascii',0,4)==='RIFF' && preview.toString('ascii',8,12)==='WEBP');
-  assert.equal(preview.readUInt32LE(4)+8,preview.length);
+  for (const plate of plates.filter(p=>p.view!=='overview')) {
+    await selectView(page,'空间总览');
+    await page.getByRole('button',{name:'查看'+plate.name,exact:true}).click();
+    assert.equal(await page.locator('#view-name').textContent(),plate.name);
+    await page.locator('[data-view-link="'+plate.view+'"]').click();
+    assert.equal(new URL(page.url()).hash,'#'+plate.view);
+    const top=await page.locator('#stage').evaluate(el=>el.getBoundingClientRect().top);
+    assert(top>=0 && top<page.viewportSize().height, 'Close-up drawing is outside the viewport');
+  }
   await checkWalking(page);
   const [download]=await Promise.all([
     page.waitForEvent('download',{timeout:90000}), page.evaluate(()=>window.exportDormModel()),
@@ -188,8 +235,23 @@ try {
   const m=doorNode.matrix;
   assert(m[14]>2.65 && m[14]<2.77 && m[12]<-.46, 'Hinge must sit in the outer portion of the balcony');
   assert(m[8]<-.90, 'Bathroom door must swing inward towards negative X');
+  const plateImages=await renderPlates(page);
   assert.deepEqual(failures,[],'Frontend or network errors: '+failures.join('; '));
-  await Promise.all([writeFile(path.join(directory,'dorm-room.glb'),model),writeFile(path.join(directory,'preview.webp'),preview)]);
+  await Promise.all([
+    writeFile(path.join(directory,'dorm-room.glb'),model),
+    ...Array.from(plateImages,([file,bytes])=>writeFile(path.join(directory,file),bytes)),
+  ]);
+  capturing=false;
+  for (const {file} of plates) {
+    const dimensions=await page.evaluate(async src=>{
+      const img=new Image();
+      img.src=src;
+      await img.decode();
+      return [img.naturalWidth,img.naturalHeight];
+    },origin+prefix+file+'?check=release');
+    assert.deepEqual(dimensions,[plateWidth,plateHeight],'Invalid dimensions for '+file);
+  }
+  assert.deepEqual(failures,[],'Release image request failed: '+failures.join('; '));
   console.log('Verified walking and GLB: '+gltf.meshes.length+' meshes, '+gltf.images.length+' embedded images, '+model.length+' bytes.');
 } finally {
   await browser?.close();

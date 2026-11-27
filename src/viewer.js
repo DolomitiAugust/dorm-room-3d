@@ -8,17 +8,15 @@ import { makeRoom } from './room.js';
 import { makeBalcony } from './balcony.js';
 import { makeBathroom } from './bathroom.js';
 import { makeWalk } from './walk.js';
+import { drawNotebookPlan } from './notebook-plan.js';
 
 const icons = {
-  room: '<path d="m3 7 9-5 9 5v10l-9 5-9-5z M3 7l9 5 9-5 M12 12v10 M7 5l9 5"/>',
+  notebook: '<path d="M3 4h8c2 0 3 1 3 2v15c-1-2-2-2-4-2H3z M14 6c0-1 1-2 3-2h5v15h-5c-1 0-2 0-3 2 M6 8h4 M6 11h4"/>',
+  download: '<path d="M12 3v12m-5-5 5 5 5-5 M4 16v5h16v-5"/>',
+  arrow: '<path d="M3 12h17m-6-6 6 6-6 6"/>',
+  chevron: '<path d="m5 9 7 6 7-6"/>',
+  pencil: '<path d="m4 16 12-12 4 4L8 20l-5 1z M14 6l4 4"/>',
   external: '<path d="M6 18 18 6 M7 6h11v11"/>',
-  overview: '<path d="m3 8 9-5 9 5-9 5z M3 8v8l9 5 9-5V8 M12 13v8"/>',
-  aisle: '<path d="M3 20V4l6 4v8z M21 20V4l-6 4v8z M9 8h6 M9 16h6"/>',
-  bed: '<path d="M3 17V7m18 10V9M3 14h18M5 14v-4h5v4m0-3h8a3 3 0 0 1 3 3M3 17h18"/>',
-  desk: '<path d="M3 13h18 M5 13v7 M19 13v7 M8 4h8v6H8z M12 10v3"/>',
-  plan: '<path d="M3 3h18v18H3z M3 13h6V3 M21 13h-6V3 M3 17h5 M21 17h-4"/>',
-  balcony: '<path d="M3 12h18 M4 20h16 M5 12v8 M10 12v8 M15 12v8 M19 12v8 M6 9V4h12v5"/>',
-  bath: '<path d="M4 18v-3h16v3 M5 18l1 3 M19 18l-1 3 M6 15V6a3 3 0 0 1 6 0 M9 8h6 M10 11v1 M14 11v1"/>',
   walk: '<circle cx="14" cy="4" r="2"/><path d="m7 13 2-4 4-1 2 4 4 1 M12 9l-2 7-4 5 M10 16l5 1 2 5"/>',
   plus: '<path d="M12 5v14 M5 12h14"/>',
   minus: '<path d="M5 12h14"/>',
@@ -31,15 +29,32 @@ function icon(name) {
 }
 document.querySelectorAll('[data-icon]').forEach(el => { el.innerHTML = icon(el.dataset.icon); });
 const views = [
-  { id: 'overview', name: '空间总览', glyph: 'overview', eye: [-6.0, 6.7, 5.8], look: [0, 0.80, 0.43], fov: 38 },
-  { id: 'aisle', name: '中央过道', glyph: 'aisle', eye: [-0.02, 1.58, 1.39], look: [0, 1.26, -2.35], fov: 77, inside: true },
-  { id: 'left', name: '左侧书桌', glyph: 'desk', eye: [-0.45, 1.34, -0.96], look: [-1.07, 1.16, -2.47], fov: 66, minHorizontalFov: 49, inside: true },
-  { id: 'right', name: '右侧书桌', glyph: 'desk', eye: [-0.18, 1.22, -1.45], look: [1.23, 1.12, -1.41], fov: 73, minHorizontalFov: 52, inside: true },
-  { id: 'bed-end', name: '黑帘床尾', glyph: 'bed', eye: [0.27, 1.43, -2.05], look: [-0.97, 0.78, -0.53], fov: 61, minHorizontalFov: 52, inside: true },
-  { id: 'glass', name: '面向阳台', glyph: 'balcony', eye: [0.02, 1.54, -1.37], look: [0, 1.34, 1.68], fov: 73, inside: true },
-  { id: 'balcony', name: '阳台洗漱区', glyph: 'balcony', eye: [-0.13, 1.57, 1.94], look: [0.96, 1.12, 3.18], fov: 85, inside: true },
-  { id: 'bath', name: '卫生间', glyph: 'bath', eye: [0.09, 1.55, 3.09], look: [-1.08, 1.24, 3.40], fov: 81, inside: true },
-  { id: 'plan', name: '俯看布局', glyph: 'plan', eye: [0, 10.9, 0.46], look: [0, 0.2, 0.45], fov: 39 }
+  { id: 'overview', name: '空间总览', eye: [-6.0, 6.7, 5.8], look: [0, 0.80, 0.43], fov: 38 },
+  { id: 'aisle', name: '中央过道', eye: [-0.02, 1.58, 1.39], look: [0, 1.26, -2.35], fov: 77, inside: true },
+  { id: 'left', name: '左侧书桌', eye: [-0.45, 1.34, -0.96], look: [-1.07, 1.16, -2.47], fov: 66, minHorizontalFov: 49, inside: true },
+  { id: 'right', name: '右侧书桌', eye: [-0.18, 1.22, -1.45], look: [1.23, 1.12, -1.41], fov: 73, minHorizontalFov: 52, inside: true },
+  { id: 'bed-end', name: '黑帘床尾', eye: [0.27, 1.43, -2.05], look: [-0.97, 0.78, -0.53], fov: 61, minHorizontalFov: 52, inside: true },
+  { id: 'glass', name: '面向阳台', eye: [0.02, 1.54, -1.37], look: [0, 1.34, 1.68], fov: 73, inside: true },
+  { id: 'balcony', name: '阳台洗漱区', eye: [-0.13, 1.57, 1.94], look: [0.96, 1.12, 3.18], fov: 85, inside: true },
+  { id: 'bath', name: '卫生间', eye: [0.09, 1.55, 3.09], look: [-1.08, 1.24, 3.40], fov: 81, inside: true },
+  { id: 'plan', name: '俯看布局', eye: [0, 10.9, 0.46], look: [0, 0.2, 0.45], fov: 39 }
+];
+const fieldNotes = {
+  overview: '两张床沿过道相对摆放。灰门一端是书桌，另一端的玻璃门通向阳台。',
+  aisle: '从阳台一端看向灰门，黑帘床与星纹床分列过道两侧。',
+  plan: '俯看能辨认两张书桌的朝向。右桌顺着长墙，左桌背靠灰门所在的墙。',
+  left: '左桌的上柜敞开。柜内的白色金属架把书和收纳物分成上下两层。',
+  right: '右桌靠着蓝帘床。搁板上的两台风扇大小不同，桌面的平板与合盖笔记本分开放。',
+  'bed-end': '黑帘遮住床的长边，灰纱封住床尾。立式行李箱占了床尾与书桌之间的一角。',
+  glass: '玻璃门设在两床之间，打开的门扇伸入阳台。',
+  balcony: '面朝栏杆，长镜和洗手台在左手边，晾衣杆沿栏杆方向悬挂。',
+  bath: '卫生间入口靠外栏杆，门向里开，给阳台一侧留出通道。'
+};
+const viewOrder = ['overview','aisle','plan','left','bed-end','right','glass','balcony','bath'];
+const details = [
+  { id:'left', letter:'A', point:[-1.07,1.73,-2.49], offset:[-48,-29] },
+  { id:'bed-end', letter:'B', point:[-.89,.71,-1.14], offset:[-55,35] },
+  { id:'right', letter:'C', point:[1.22,1.75,-1.41], offset:[41,-29] }
 ];
 const byId = id => document.getElementById(id);
 const stage = byId('stage');
@@ -47,11 +62,17 @@ const canvas = byId('model');
 const viewButtons = views.map(view => {
   const button = document.createElement('button');
   button.className = 'view-button';
-  button.innerHTML = icon(view.glyph) + '<span>' + view.name + '</span>';
+  button.textContent = view.name;
   button.setAttribute('aria-pressed', 'false');
-  byId('views').append(button);
+
   return button;
 });
+viewOrder.forEach(id => byId('views').append(viewButtons[views.findIndex(view=>view.id===id)]));
+const planPane=byId('plan-pane');
+const narrowPage=matchMedia('(max-width:730px)');
+function fitPlanPane() { planPane.open=!narrowPage.matches; }
+fitPlanPane();
+narrowPage.addEventListener('change',fitPlanPane);
 if (matchMedia('(pointer: coarse)').matches) byId('gesture').lastElementChild.textContent = '单指旋转 · 双指缩放或平移';
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 if (!document.fullscreenEnabled) byId('fullscreen').hidden = true;
@@ -60,16 +81,20 @@ function fallback() {
   stage.classList.add('unavailable');
   byId('fallback').hidden = false;
   viewButtons.forEach(button => { button.disabled = true; });
+  byId('mode-name').textContent = '模型预览';
+  document.querySelector('.drawing-key').hidden = true;
+  byId('gesture').hidden = true;
+  planPane.hidden = true;
 }
 let renderer;
 try {
-  renderer = new THREE.WebGLRenderer({canvas, antialias: true, alpha: false, powerPreference: 'high-performance'});
+  renderer = new THREE.WebGLRenderer({canvas, antialias: true, alpha: true, powerPreference: 'high-performance'});
 } catch { fallback(); }
 if (renderer) start(renderer);
 
 function start(renderer) {
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0xe9eae3);
+  renderer.setClearColor(0xf1f2eb, 0);
   const room = makeRoom();
   const balcony = makeBalcony();
   const bath = makeBathroom();
@@ -170,7 +195,7 @@ function start(renderer) {
   function walkUI(enabled) {
     controls.enabled = !enabled;
     byId('walk-toggle').setAttribute('aria-pressed', String(enabled));
-    byId('walk-toggle').lastElementChild.textContent = enabled ? '退出漫游' : '自由走动';
+    byId('walk-toggle').lastElementChild.textContent = enabled ? '退出走动' : '自由走动';
     byId('walk-pad').hidden = !enabled;
     byId('gesture').lastElementChild.textContent = enabled ? '拖动环视 · 方向键或下方按钮走动' : normalHint;
     byId('zoom-in').disabled = byId('zoom-out').disabled = enabled;
@@ -183,7 +208,10 @@ function start(renderer) {
     // Start in the open aisle or at the doorway selected by the visitor.
     const e = new THREE.Vector3(...v.eye), l = new THREE.Vector3(...v.look);
     walkUI(true); camera.fov = 78; camera.updateProjectionMatrix(); walk.start(e,l);
-    byId('view-name').textContent = '自由走动'; invalidate();
+    byId('view-name').textContent = '自由走动';
+    byId('mode-name').textContent = '第一人称';
+    byId('view-note').textContent = '沿过道走动时，平面索引中的红色箭头会跟随观察位置与朝向。';
+    invalidate();
   };
   function applyView(i, animate = true) {
     if (walk.active) walk.stop();
@@ -192,6 +220,8 @@ function start(renderer) {
     const dest = pose(i);
     viewButtons.forEach((b, n) => b.setAttribute('aria-pressed', String(n === i)));
     byId('view-name').textContent = views[i].name;
+    byId('mode-name').textContent = views[i].inside ? '室内视角' : views[i].id==='plan' ? '平面俯视' : '剖切视图';
+    byId('view-note').textContent = fieldNotes[views[i].id];
     controls.maxPolarAngle = views[i].inside ? Math.PI * 0.91 : Math.PI * 0.493;
     // Flush any orbit momentum before restoring an exact camera preset.
     controls.enableDamping = false;
@@ -206,10 +236,22 @@ function start(renderer) {
     }
     invalidate();
   }
-  viewButtons.forEach((button, i) => button.addEventListener('click', () => {
-    history.replaceState(null, '', '#' + views[i].id);
+  function showView(id, bringToDrawing = false) {
+    const i=views.findIndex(view=>view.id===id);
+    if(i<0) return;
+    history.replaceState(null, '', '#' + id);
     applyView(i);
-  }));
+    if(bringToDrawing) byId('drawing').scrollIntoView({block:'start'});
+  }
+  viewButtons.forEach((button,i)=>button.addEventListener('click',()=>showView(views[i].id,narrowPage.matches)));
+  document.querySelectorAll('[data-view-link]').forEach(link=>{
+    link.addEventListener('click',event=>{
+      if(event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      showView(link.dataset.viewLink,true);
+      canvas.focus({preventScroll:true});
+    });
+  });
   function zoom(factor) {
     flight = null;
     const offset = camera.position.clone().sub(controls.target);
@@ -225,37 +267,40 @@ function start(renderer) {
       else await stage.requestFullscreen();
     } catch { /* Fullscreen may be unavailable in an embedded browser. */ }
   };
-  const mini = byId('plan'), ctx = mini.getContext('2d');
-  function drawPlan() {
-    if (!mini.offsetWidth || !ctx) return;
-    const w = mini.width, h = mini.height;
-    ctx.clearRect(0, 0, w, h);
-    const scale = 53;
-    const sx = z => 230 + (z - 0.45) * scale, sy = x => 146 - x * scale;
-    function rect(x1, z1, x2, z2, color) {
-      ctx.fillStyle = color; ctx.fillRect(sx(z1), sy(x2), (z2-z1)*scale, (x2-x1)*scale);
+  const mini=byId('plan'), direction=new THREE.Vector3();
+  planPane.addEventListener('toggle',invalidate);
+  const annotationLayer=byId('annotations');
+  const markers=details.map(detail=>{
+    const leader=document.createElement('span');
+    leader.className='leader'; leader.setAttribute('aria-hidden','true');
+    const button=document.createElement('button');
+    button.className='marker'; button.textContent=detail.letter;
+    const title='查看'+views.find(v=>v.id===detail.id).name;
+    button.title=title; button.setAttribute('aria-label',title);
+    button.onclick=()=>showView(detail.id);
+    annotationLayer.append(leader,button);
+    return {...detail, anchor:new THREE.Vector3(...detail.point), leader, button};
+  });
+  const screen=new THREE.Vector3();
+  function drawMarkers() {
+    const visible = views[active].id==='overview' && !walk.active && !flight;
+    annotationLayer.hidden=!visible;
+    document.querySelector('.drawing-key').style.visibility=visible?'visible':'hidden';
+    if (!visible) return;
+    const w=canvas.clientWidth,h=canvas.clientHeight;
+    for(const {anchor,button,leader,offset} of markers) {
+      screen.copy(anchor).project(camera);
+      const x=(screen.x+1)*w/2, y=(1-screen.y)*h/2;
+      button.hidden=leader.hidden=screen.z < -1 || screen.z>1 || x<5 || x>w-5 || y<5 || y>h-5;
+      if (button.hidden) continue;
+      const reach=narrowPage.matches ? .64 : 1;
+      const labelX=THREE.MathUtils.clamp(x+offset[0]*reach,14,w-14);
+      const labelY=THREE.MathUtils.clamp(y+offset[1]*reach,14,h-14);
+      button.style.left=labelX+'px'; button.style.top=labelY+'px';
+      leader.style.left=x+'px'; leader.style.top=y+'px';
+      leader.style.width=Math.hypot(labelX-x,labelY-y)+'px';
+      leader.style.transform='rotate('+Math.atan2(labelY-y,labelX-x)+'rad)';
     }
-    rect(-1.56,-2.82,1.56,1.62,'#faf9f1');
-    rect(-0.46,1.62,1.56,3.72,'#e5ebe2'); rect(-1.56,1.62,-0.46,3.72,'#d8e5e4');
-    ctx.lineWidth=4; ctx.strokeStyle='#707f73';
-    ctx.strokeRect(sx(-2.82),sy(1.56),6.54*scale,3.12*scale);
-    rect(-1.56,1.60,-0.47,1.65,'#707f73'); rect(0.47,1.60,1.56,1.65,'#707f73');
-    rect(-0.48,1.62,-0.44,bathroomDoor.start,'#707f73');
-    rect(-0.48,bathroomDoor.end,-0.44,3.72,'#707f73');
-    ctx.beginPath(); ctx.moveTo(sx(bathroomDoor.hingeZ),sy(bathroomDoor.hingeX));
-    ctx.lineTo(sx(bathroomDoor.tipZ),sy(bathroomDoor.tipX));
-    ctx.strokeStyle='#324d50'; ctx.lineWidth=3; ctx.stroke();
-    rect(1.08,1.85,1.54,3.52,'#8c9b92'); rect(-1.32,1.78,-0.72,2.27,'#f8f8ec');
-    rect(-1.52,-0.90,-0.54,1.20,'#b5b7ab'); rect(0.54,-0.90,1.52,1.20,'#a3b1bb');
-    rect(-1.36,-1.29,-0.69,-0.92,'#797d77'); // Luggage at the foot of the black bed
-    rect(-1.54,-2.80,-0.61,-2.19,'#cbb797'); rect(0.95,-1.89,1.54,-0.93,'#cbb797');
-    rect(-0.58,-2.71,0.38,-2.43,'#bbb9ac'); rect(0.38,-2.85,1.24,-2.78,'#a0aba5');
-    const a = new THREE.Vector3();
-    camera.getWorldDirection(a);
-    const px = Math.max(22, Math.min(w-22, sx(camera.position.z))), py = Math.max(22,Math.min(h-22, sy(camera.position.x)));
-    ctx.save();ctx.translate(px, py);ctx.rotate(Math.atan2(-a.x, a.z));
-    ctx.fillStyle='rgba(41,109,89,.18)';ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,38,-0.43,0.43);ctx.closePath();ctx.fill();
-    ctx.fillStyle='#24624c';ctx.strokeStyle='#fafaf2';ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,0,7.5,0,2*Math.PI);ctx.fill();ctx.stroke();ctx.restore();
   }
   let lastFrame = 0;
   function render(time) {
@@ -291,7 +336,9 @@ function start(renderer) {
       balcony.sinkWall.visible = bath.outerWall.visible = bath.frontWall.visible = false;
     }
     renderer.render(scene, camera);
-    drawPlan();
+    camera.getWorldDirection(direction);
+    drawNotebookPlan(mini,camera.position,direction);
+    drawMarkers();
     stage.dataset.ready = 'true';
   }
   const resize = () => {
@@ -311,9 +358,12 @@ function start(renderer) {
   };
   function openLinkedView() {
     const index = views.findIndex(view => '#' + view.id === location.hash);
-    applyView(index < 0 ? 0 : index, false);
+    if(index>=0){
+      applyView(index,false);
+      byId('drawing').scrollIntoView({block:'start'});
+    } else if(!location.hash) applyView(0,false);
   }
-  resize(); openLinkedView();
+  resize(); applyView(0,false); openLinkedView();
   window.addEventListener('hashchange', openLinkedView);
   new ResizeObserver(resize).observe(stage);
   canvas.addEventListener('webglcontextlost', event => { event.preventDefault(); fallback(); });
