@@ -38,27 +38,31 @@ function fabricPanel(parent, material, cols, rows, point, name) {
 }
 
 function meshNet() {
-  // A small repeating woven sample. Mipmapping blends the crossed threads
-  // at a distance while retaining a slight view into the enclosure.
+  // Tiny perforations disappear into the weave at viewing distance. A cutout
+  // material keeps the end panel in the depth buffer beside the overlapping hem.
   const size = 16;
   const pixels = new Uint8Array(size * size * 4);
   for (let y = 0; y < size; ++y) {
     for (let x = 0; x < size; ++x) {
       const i = (y * size + x) * 4;
-      const crossing = (x + y) % 8 < 2 || (x - y + size) % 8 < 2;
-      pixels.set(crossing ? [232, 228, 218, 225] : [201, 198, 188, 103], i);
+      const warp = (x + y) % 4 === 0;
+      const weft = (x - y + size) % 4 === 0;
+      const level = warp ? 240 : weft ? 221 : 196;
+      const opening = x % 8 === 3 && y % 8 === 4;
+      pixels.set([level, level - 2, level - 5, opening ? 0 : 255], i);
     }
   }
   const map = new THREE.DataTexture(pixels, size, size);
   map.colorSpace = THREE.SRGBColorSpace;
   map.wrapS = map.wrapT = THREE.RepeatWrapping;
-  map.repeat.set(85, 95);
+  map.repeat.set(62, 78);
   map.generateMipmaps = true;
   map.magFilter = THREE.LinearFilter;
   map.minFilter = THREE.LinearMipmapLinearFilter;
   map.needsUpdate = true;
-  const mat = finish('#bdb8ab', .94);
-  Object.assign(mat, {map, transparent:true, depthWrite:false});
+  const mat = finish('#99958d', .92);
+  mat.map = map;
+  mat.alphaTest = .35;
   return mat;
 }
 
@@ -72,9 +76,14 @@ export function meshDoor(group, inside, outside, far, rail) {
   const metal = finish('#c5c5bc', .32, .48);
   const linen = addSurfaceGrain(finish('#9d9b91'), 'woven', 7, 7, .14);
   function skin(u, v) {
-    const fold = .029 * Math.sin(u * 17.8 + 1.4 * (1 - v)) * Math.sin(Math.PI * u)
-      + .013 * Math.sin(u * 28 - 1.3 * v) * Math.pow(1-u, 2);
-    const z = far - .021 - fold - .015 * Math.sin(v * Math.PI);
+    const ridge = (c,w) => Math.exp(-((u-c)*(u-c))/(w*w));
+    const lean = .028 * (1-v);
+    const folds = .035*ridge(.19+lean,.078) - .025*ridge(.27+lean,.039)
+      + .030*ridge(.34+.019*v,.060) - .016*ridge(.40+.019*v,.041)
+      + .014*ridge(.63-.026*v,.12) - .011*ridge(.77-.026*v,.093);
+    const gather = .005*Math.sin(30*u+.6*v)*Math.sin(Math.PI*u);
+    const z = far-.016 - (.67+.33*Math.sin(Math.PI*v))*(folds+gather)
+      - .012*Math.sin(Math.PI*v);
     return [inside + width * u, mix(bottom + .025 * Math.sin(tau*u + .3), rail - .07, v), z];
   }
   // The lightly coloured inner bedding reads through the net, especially at
@@ -141,54 +150,94 @@ function travelCase(parent, mat) {
   line(parent,mat.trim,[[-.075,.704,.015],[-.065,.736,.015],[.065,.736,.015],[.075,.704,.015]],.009,16);
 }
 
-// Each coat is built around a shoulder profile. The outer panel has two
-// separate front edges, so the darker underlayer shows through the opening.
+// The rows follow the fabric over the back/top/front of the case. The three
+// control points in each row are its irregular left edge, belly and right edge.
+function drapedLayer(parent, mat, rows, name, seed) {
+  const columns = [0,1,2].map(i =>
+    new THREE.CatmullRomCurve3(rows.map(row => xyz(row[i])), false, 'centripetal'));
+  const point = (u,v) => {
+    const controls = columns.map(curve => curve.getPoint(v));
+    const l = Math.max(0,1-2*u), r = Math.max(0,2*u-1), m = 1-l-r;
+    const p = controls[0].multiplyScalar(l).addScaledVector(controls[1],m).addScaledVector(controls[2],r);
+    const angle = Math.PI*u;
+    const wave = (Math.sin(24*u+3.1*v+seed) + .42*Math.sin(45*u-3.8*v+seed))*.007*Math.sin(angle);
+    // Folds rise vertically on the top and run in depth on the hanging part.
+    const onFront = THREE.MathUtils.smoothstep(v,.47,.78);
+    p.y += (1-.68*onFront)*wave;
+    p.z -= onFront*wave;
+    return p.toArray();
+  };
+  fabricPanel(parent,mat,48,36,point,name);
+  return point;
+}
+
+function flattenedSleeve(parent, mat, edge, stations, name) {
+  // Independent edges give each flattened sleeve a bent elbow and a diagonal
+  // cuff. Its underside is only a few millimetres below the outer cloth.
+  const curves = [0,1].map(i => new THREE.CatmullRomCurve3(stations.map(pair=>xyz(pair[i]))));
+  const at=(u,v)=>{
+    const p=curves[0].getPoint(v).lerp(curves[1].getPoint(v),u);
+    const ridge=Math.sin(Math.PI*u)*(.004+.004*Math.sin(11.2*v+2*u)**2);
+    const crease=.003*Math.sin(27*v+2.8*u)*Math.sin(Math.PI*u);
+    p.y+=ridge+crease;
+    p.z-=ridge*.7;
+    return p.toArray();
+  };
+  fabricPanel(parent,mat,14,30,at,name);
+  const cuff=Array.from({length:11},(_,i)=>at(i/10,1));
+  line(parent,edge,cuff,.0022,16);
+  const cuffFold=(u,v)=>{
+    const [x,y,z]=at(u,1);
+    return [x,y-.009*v,z+.004*v];
+  };
+  fabricPanel(parent,edge,14,2,cuffFold,'Flattened cuff turned under');
+  const stitched=Array.from({length:19},(_,i)=>at(.045,i/18));
+  line(parent,edge,stitched,.0015,27);
+}
+
 function coats(parent, mats) {
-  const dark = mats.coatDark, olive=mats.coat, edge=mats.seam;
-  const levels=[
-    [.35,.194,.133], [.43,.214,.148], [.62,.225,.150], [.75,.215,.157],
-    [.826,.204,.146],[.865,.158,.113],[.890,.066,.070]
-  ];
-  function shellAt(u,v,outer) {
-    const level=v*(levels.length-1), i=Math.min(levels.length-2,Math.floor(level)), t=level-i;
-    const lo=levels[i],hi=levels[i+1], q=(k)=>mix(lo[k],hi[k],t);
-    const hemFold = Math.sin(5.2*u*tau+v*1.3) + .35*Math.sin(9*u*tau-2*v);
-    const angle = outer ? mix(.20+.24*(1-v),tau-.29-.15*(1-v),u) : tau*u;
-    const s=Math.sin(angle),c=Math.cos(angle);
-    const drape = (outer?.014:.009) * hemFold * (1-.58*v);
-    const w=q(1)+(outer?.021:0)+drape;
-    return [s*w-.012*v*v, q(0)+(outer?.045:-.079)*(1-v)+.011*hemFold*(1-v),
-      -c*(q(2)+(outer?.022:0)+drape)-.004*v];
+  const below=drapedLayer(parent,mats.coatDark,[
+    [[-.208,.654,.088],[-.039,.687,.115],[.153,.674,.119]],
+    [[-.201,.696,.075],[-.024,.716,.088],[.178,.704,.074]],
+    [[-.213,.698,-.022],[-.030,.734,.002],[.172,.713,-.046]],
+    [[-.216,.657,-.105],[-.025,.711,-.106],[.179,.681,-.125]],
+    [[-.210,.571,-.149],[-.015,.642,-.146],[.160,.618,-.149]],
+    [[-.198,.416,-.151],[.004,.446,-.153],[.145,.526,-.153]],
+    [[-.174,.316,-.157],[-.045,.270,-.158],[.117,.412,-.153]],
+  ],'Dark jacket beneath outer coat',.6);
+  const olive=drapedLayer(parent,mats.coat,[
+    [[-.181,.688,.118],[.024,.711,.133],[.179,.671,.116]],
+    [[-.200,.713,.074],[.011,.743,.079],[.206,.694,.090]],
+    [[-.212,.718,-.031],[.032,.755,.007],[.220,.678,.005]],
+    [[-.206,.712,-.084],[.067,.730,-.094],[.230,.635,-.066]],
+    [[-.171,.684,-.133],[.075,.672,-.146],[.234,.598,-.101]],
+    [[-.094,.624,-.154],[.104,.535,-.161],[.221,.507,-.139]],
+    [[-.060,.585,-.162],[.116,.456,-.160],[.222,.428,-.146]],
+  ],'Olive coat draped over luggage',2.8);
+  for(const [layer,material] of [[olive,mats.seam],[below,mats.coatDark]]) {
+    const hem=Array.from({length:29},(_,i)=>layer(i/28,1));
+    line(parent,material,hem,.0020,32);
   }
-  fabricPanel(parent,dark,58,24,(u,v)=>shellAt(u,v,false),'Dark jacket beneath outer coat');
-  fabricPanel(parent,olive,66,34,(u,v)=>shellAt(u,v,true),'Olive coat draped over luggage');
-  for(const u of [0,1]) {
-    const pts=Array.from({length:15},(_,i)=>shellAt(u,i/14,true));
-    line(parent,edge,pts,.0023,34);
-  }
-  // A padded collar drapes across the top of the case. Its open mouth faces
-  // the desk, allowing a glimpse of the dark lining between the shoulders.
-  fabricPanel(parent,olive,36,15,(u,v)=>{
-    const a=.23+u*(tau-.51), y=.865+.053*v;
-    return [-.014+Math.sin(a)*(.082-.020*v),y+.008*Math.sin(2*a)*v,
-      -.01-Math.cos(a)*(.079-.015*v)]; 
-  },'Folded jacket collar');
-  for(const sign of [-1,1]) {
-    const sleevePoint=(u,v) => {
-      const a=tau*u, t=1-v;
-      const sx=sign*(.175 + .103*Math.sin(t*Math.PI*.78)+.017*t);
-      const sy=.818-.387*t+(sign<0?.030*t:0);
-      const sz=-.021-.035*t-.062*Math.sin(t*Math.PI*.84);
-      const fold=(.009*Math.sin(t*28+.9*Math.cos(a))+.006*Math.sin(3*a+4*t))*Math.sin(Math.PI*t);
-      const radius=.070-.026*t+fold;
-      return [sx+Math.cos(a)*radius,sy+.015*Math.cos(a)*t,sz+Math.sin(a)*radius*.86];
-    };
-    fabricPanel(parent,olive,22,22,sleevePoint,'Hanging jacket sleeve');
-    const cuff=Array.from({length:19},(_,i)=>sleevePoint(i/18,0));
-    line(parent,edge,cuff,.0040,30);
-  }
-  const pocket=[[-.165,.601,-.142],[-.132,.573,-.166],[-.104,.548,-.178]];
-  line(parent,edge,pocket,.0022,16);
+  const placket = Array.from({length:25},(_,i)=>olive(0,i/24));
+  line(parent,mats.seam,placket,.0020,32);
+  flattenedSleeve(parent,mats.coat,mats.seam,[
+    [[.172,.736,.048],[.135,.746,.115]],
+    [[.085,.762,-.023],[.045,.758,.051]],
+    [[-.041,.748,-.056],[-.087,.742,.018]],
+    [[-.140,.727,-.107],[-.194,.723,-.047]],
+    [[-.152,.672,-.140],[-.201,.678,-.123]],
+    [[-.105,.629,-.155],[-.169,.606,-.153]],
+    [[-.083,.591,-.161],[-.142,.571,-.156]],
+  ],'Sleeve bent across the top of the case');
+  flattenedSleeve(parent,mats.coat,mats.seam,[
+    [[.123,.744,.061],[.113,.744,-.055]],
+    [[.193,.718,.071],[.197,.723,-.036]],
+    [[.222,.650,.061],[.229,.653,-.035]],
+    [[.236,.566,.036],[.235,.552,-.057]],
+    [[.228,.506,-.010],[.228,.483,-.095]],
+    [[.215,.487,-.085],[.211,.449,-.138]],
+    [[.177,.479,-.143],[.180,.431,-.155]],
+  ],'Sleeve hanging across the suitcase corner');
 }
 
 function carton(parent, x, z, w, h, d) {

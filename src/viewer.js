@@ -33,9 +33,9 @@ document.querySelectorAll('[data-icon]').forEach(el => { el.innerHTML = icon(el.
 const views = [
   { id: 'overview', name: '空间总览', glyph: 'overview', eye: [-6.0, 6.7, 5.8], look: [0, 0.80, 0.43], fov: 38 },
   { id: 'aisle', name: '中央过道', glyph: 'aisle', eye: [-0.02, 1.58, 1.39], look: [0, 1.26, -2.35], fov: 77, inside: true },
-  { id: 'left', name: '左侧书桌', glyph: 'desk', eye: [-0.20, 1.31, -0.63], look: [-1.05, 1.11, -2.44], fov: 72, minHorizontalFov: 49, inside: true },
-  { id: 'right', name: '右侧书桌', glyph: 'desk', eye: [-0.38, 1.30, -1.47], look: [1.18, 1.12, -1.41], fov: 77, minHorizontalFov: 52, inside: true },
-  { id: 'bed-end', name: '黑帘床尾', glyph: 'bed', eye: [0.38, 1.46, -2.03], look: [-0.96, 0.76, -0.49], fov: 65, minHorizontalFov: 52, inside: true },
+  { id: 'left', name: '左侧书桌', glyph: 'desk', eye: [-0.45, 1.34, -0.96], look: [-1.07, 1.16, -2.47], fov: 66, minHorizontalFov: 49, inside: true },
+  { id: 'right', name: '右侧书桌', glyph: 'desk', eye: [-0.18, 1.22, -1.45], look: [1.23, 1.12, -1.41], fov: 73, minHorizontalFov: 52, inside: true },
+  { id: 'bed-end', name: '黑帘床尾', glyph: 'bed', eye: [0.27, 1.43, -2.05], look: [-0.97, 0.78, -0.53], fov: 61, minHorizontalFov: 52, inside: true },
   { id: 'glass', name: '面向阳台', glyph: 'balcony', eye: [0.02, 1.54, -1.37], look: [0, 1.34, 1.68], fov: 73, inside: true },
   { id: 'balcony', name: '阳台洗漱区', glyph: 'balcony', eye: [-0.13, 1.57, 1.94], look: [0.96, 1.12, 3.18], fov: 85, inside: true },
   { id: 'bath', name: '卫生间', glyph: 'bath', eye: [0.09, 1.55, 3.09], look: [-1.08, 1.24, 3.40], fov: 81, inside: true },

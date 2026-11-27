@@ -154,10 +154,39 @@ function luggage(p,left) {
 const deskKit = { group,box,rod,can,cable,oval,roundBlock,woodDoor,bottle,book,
   mesh,foldedCloth,clothVolume,garment };
 
+// The cabinet backs extend behind the knee space. The broad contact shadows
+// from the side panels and shelves soften as they reach the centre of a bay.
+function cabinetBack(p, left) {
+  const bottom=.037, top=2.10, height=top-bottom, width=.91;
+  box(p,0,(bottom+top)/2,-.296,width,height,.024,'recess');
+  const panel=new THREE.PlaneGeometry(width,height,28,84);
+  const positions=panel.getAttribute('position'), uv=panel.getAttribute('uv'), colors=[];
+  const shelves=left ? [.765,1.40,2.10] : [.765,1.12,1.40,2.10];
+  for (let i=0;i<positions.count;i++) {
+    const x=positions.getX(i), y=positions.getY(i)+height/2+bottom;
+    const sideDistance=Math.max(0,width/2-Math.abs(x));
+    const overhead=shelves.find(level=>level>=y) ?? top;
+    const below=Math.max(bottom,...shelves.filter(level=>level<y));
+    const edge=.18*Math.exp(-sideDistance/.065);
+    const lip=.36*Math.exp(-(overhead-y)/.10);
+    const foot=.10*Math.exp(-(y-below)/.037);
+    const shade=(y<.765?.71:1)*(1-edge)*(1-lip)*(1-foot);
+    colors.push(shade,shade,shade);
+    uv.setXY(i,(x+width/2)*1.15,y*.69);
+  }
+  panel.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+  const finish=new THREE.MeshStandardMaterial({
+    name:'Maple cabinet back',map:woodMap,color:0xb8a080,roughness:.75,vertexColors:true
+  });
+  const back=new THREE.Mesh(panel,finish);
+  back.position.set(0,(bottom+top)/2,-.283);
+  p.add(back);
+}
+
 function studyUnit(scene,left) {
   const p = group(scene,left?-1.074:1.237,0,left?-2.495:-1.413,left?0:-Math.PI/2);
   deskSide(p,-0.465); deskSide(p,0.465);
-  box(p,0,1.41,-0.296,0.91,1.35,0.024,'recess');
+  cabinetBack(p,left);
   roundBlock(p,0,0.765,0,0.92,0.04,0.57,0.012,'maple');
   box(p,0,0.689,0.236,0.915,0.125,0.053,'drawer');
   box(p,0,0.766,0.292,0.91,0.033,0.014,'edge');
@@ -291,8 +320,12 @@ function batch(source,name) {
     if(!obj.isMesh) return;
     const geo=obj.geometry.clone();
     geo.applyMatrix4(obj.matrixWorld);
-    if(!groups.has(obj.material)) groups.set(obj.material,{p:[],n:[],uv:[],indices:[]});
+    if(!groups.has(obj.material)) groups.set(obj.material,{p:[],n:[],uv:[],indices:[],colors:[]});
     const bucket=groups.get(obj.material);
+    if (obj.material.vertexColors) {
+      const color=geo.getAttribute('color');
+      for(let i=0;i<color.count;i++) bucket.colors.push(color.getX(i),color.getY(i),color.getZ(i));
+    }
     const start=bucket.p.length/3, index=geo.getIndex();
     const count=index ? index.count : geo.getAttribute('position').count;
     for(let i=0;i<count;i++) bucket.indices.push(start+(index?index.getX(i):i));
@@ -313,11 +346,12 @@ function batch(source,name) {
     geo.dispose();
   });
   const result=new THREE.Group(); result.name=name;
-  for(const [mat,{p,n,uv,indices}] of groups) {
+  for(const [mat,{p,n,uv,indices,colors}] of groups) {
     const geometry=new THREE.BufferGeometry();
     geometry.setAttribute('position',new THREE.Float32BufferAttribute(p,3));
     geometry.setAttribute('normal',new THREE.Float32BufferAttribute(n,3));
     geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+    if (colors.length) geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
     geometry.setIndex(indices);
     geometry.computeBoundingSphere();
     const obj=new THREE.Mesh(geometry,mat); obj.castShadow=true; obj.receiveShadow=true;

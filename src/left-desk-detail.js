@@ -1,15 +1,18 @@
 import * as THREE from 'three';
 
-// The chair fabric is a perforated, curved sheet. This small repeating mask
-// preserves the open weave in both WebGL and the downloadable model.
+// Store fractional thread coverage in alpha. Mip levels average the strands
+// into a dark scrim when the individual openings are smaller than a pixel.
 function chairMeshMaterial() {
-  const n = 48, rgba = new Uint8Array(n * n * 4);
+  const n = 64, rgba = new Uint8Array(n * n * 4);
+  const smooth = (t) => { t = Math.max(0,Math.min(1,t)); return t*t*(3-2*t); };
+  const strand = (t) => 1 - smooth((Math.abs(t - Math.round(t)) - .13) / .11);
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
-    const dx = Math.abs((x + .5) / n - .5), dy = Math.abs((y + .5) / n - .5);
-    const web = dx + dy * .82;
-    const i = (y * n + x) * 4;
-    const shade = Math.round(78 + 24 * Math.cos((dx - dy) * 12));
-    rgba.set([shade, shade + 1, shade + 3, Math.min(255, Math.max(0, (web - .31) * 5900))], i);
+    const u=(x+.5)/n, v=(y+.5)/n;
+    const warp=strand(u+v), weft=strand(u-v);
+    const coverage=1-(1-warp)*(1-weft);
+    const shade=Math.round(53 + 14*warp + 4*weft);
+    const i=(y*n+x)*4;
+    rgba.set([shade,shade+2,shade+3,Math.round(255*(.22+.75*coverage))],i);
   }
   const map = new THREE.DataTexture(rgba,n,n);
   map.name = 'Diamond office mesh';
@@ -17,8 +20,12 @@ function chairMeshMaterial() {
   map.wrapS = map.wrapT = THREE.RepeatWrapping;
   map.magFilter = THREE.LinearFilter;
   map.minFilter = THREE.LinearMipmapLinearFilter;
+  map.anisotropy = 4;
   map.generateMipmaps = true; map.needsUpdate = true;
-  return new THREE.MeshStandardMaterial({ name:'Left office chair open weave', map, alphaTest:.45, side:THREE.DoubleSide, roughness:.94 });
+  return new THREE.MeshStandardMaterial({
+    name:'Left office chair open weave', map, transparent:true, depthWrite:false,
+    side:THREE.DoubleSide, forceSinglePass:true, roughness:.94,
+  });
 }
 
 function chairBack(p, { cable }) {
@@ -32,7 +39,7 @@ function chairBack(p, { cable }) {
   const pos=[], uv=[], tris=[], cols=18, rows=20;
   for(let j=0;j<=rows;j++) for(let i=0;i<=cols;i++) {
     const u=i/cols, v=j/rows;
-    pos.push(...vertex(u,v)); uv.push(u*58,v*55);
+    pos.push(...vertex(u,v)); uv.push(u*40,v*40);
     if(i<cols && j<rows) {
       const a=j*(cols+1)+i;
       tris.push(a,a+1,a+cols+1,a+1,a+cols+2,a+cols+1);
@@ -194,7 +201,7 @@ function lampAndDisplay(p,kit){
   const head=oval(lamp,.015,.246,.008,.060,.074,.017,'white');
   head.rotation.y=.33;
   oval(lamp,.018,.246,-.005,.05,.066,.004,'warm').rotation.y=.33;
-  const bulb=new THREE.PointLight(0xffbb79,.68,1.02,2);
+  const bulb=new THREE.PointLight(0xffb165,.94,1.05,2);
   bulb.position.set(-.185,1.077,-.160); p.add(bulb);
   // Wrapped packs raising the rectangular monitor foot.
   const lift=group(p,.099,.787,-.141,-.018);

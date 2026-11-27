@@ -181,7 +181,7 @@ try {
     assert(gltf.nodes.some(n=>n.name===name && Number.isInteger(n.mesh)), 'Missing bed-end detail: '+name);
   }
   const chairMesh = gltf.materials.find(m=>m.name==='Left office chair open weave');
-  assert(chairMesh?.alphaMode==='MASK' && chairMesh.doubleSided && chairMesh.pbrMetallicRoughness.baseColorTexture, 'Missing perforated chair back');
+  assert(chairMesh?.alphaMode==='BLEND' && chairMesh.doubleSided && chairMesh.pbrMetallicRoughness.baseColorTexture, 'Missing perforated chair back');
   assert(gltf.materials.some(m=>m.name==='Clear reusable bottle' && m.alphaMode==='BLEND'), 'Missing clear bottle on the right desk');
   const doorNode=gltf.nodes.find(node=>node.name==='Inward-opening bathroom door');
   assert(doorNode?.matrix, 'Missing bathroom door transform');
