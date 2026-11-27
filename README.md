@@ -1,0 +1,38 @@
+# 寝室漫游
+
+[打开交互式 3D 场景](https://dolomitiaugust.github.io/dorm-room-3d/) · [下载 GLB 模型](https://dolomitiaugust.github.io/dorm-room-3d/dorm-room.glb)
+
+![寝室、阳台和卫生间的三维剖视图](docs/preview.webp)
+
+模型根据 14 张照片手工确定布局，再用 Three.js 生成几何和材质。两侧带床帘的床沿过道摆放，靠灰门一端是书桌和挂衣架。另一端的玻璃门通向阳台，面向栏杆时，左边是洗手台，右边是带淋浴和蹲厕的卫生间。所有尺寸均按照片估算。围帘内部和室外楼景缺少完整依据，已简化。发布的纹理由程序绘制，原始照片保存在本机。
+
+## 操作
+
+- 选择观察位置可切换总览、俯视和室内机位。拖动旋转视角，滚轮或双指缩放。
+- 选择“自由走动”进入第一人称。拖动环视，用 WASD、方向键或屏幕方向按钮行走。选择“退出漫游”或按 Esc 返回。
+- 玻璃门和卫生间门在模型中半开，可以从寝室过道走到阳台，再转向卫生间。
+
+## 本地运行
+
+安装 Node.js 和 npm 后，在仓库根目录运行：
+
+```sh
+npm ci
+npm run build
+python -m http.server 8000 --bind 127.0.0.1 --directory docs
+```
+
+浏览器打开 `http://127.0.0.1:8000/`。网页运行时所需的脚本均随站点提供。
+
+## 更新模型
+
+| 文件 | 内容 |
+| --- | --- |
+| `src/room.js` | 主体墙面、两扇门、空调、风扇和灯具 |
+| `src/beds.js` | 床架、程序生成的图案和褶皱床帘 |
+| `src/furniture.js` | 书桌柜、椅子、行李和双层挂衣架 |
+| `src/balcony.js` | 阳台、洗手台、实时镜面、晾衣物和栏杆 |
+| `src/bathroom.js` | 卫生间、淋浴、蹲厕和排气扇 |
+| `src/viewer.js`、`src/walk.js` | 视角、墙体剖切、空间示意图与走动范围 |
+
+改动后运行 `npm run build` 更新网页。如需同步可下载模型，在本地打开 `http://127.0.0.1:8000/?export`，于浏览器开发者控制台运行 `await window.exportDormModel()`，用下载的文件更新 `docs/dorm-room.glb`。导出包含完整墙面和顶面。镜面在网页里实时反射，在 GLB 中使用可移植的金属材质。站点从 main 分支的 docs 目录发布。

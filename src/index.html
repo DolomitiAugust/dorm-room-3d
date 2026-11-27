@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f9f8f5">
+  <meta name="description" content="根据十四张照片重建的寝室三维模型，可环绕查看，也可从床间过道走到阳台和卫生间。">
+  <link rel="icon" href="data:,">
+  <title>寝室漫游 · 交互式空间模型</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <header>
+    <div class="brand"><span class="brand-icon" aria-hidden="true" data-icon="room"></span><h1>寝室漫游</h1></div>
+    <div class="header-links"><a class="source" href="./dorm-room.glb" download>下载模型</a><a class="source" href="https://github.com/DolomitiAugust/dorm-room-3d">项目源码 <span data-icon="external" aria-hidden="true"></span></a></div>
+  </header>
+  <main>
+    <aside>
+      <div class="view-title"><h2>观察位置</h2></div>
+      <nav id="views" aria-label="观察位置"></nav>
+      <div class="plan-block">
+        <h2>平面位置</h2>
+        <canvas id="plan" width="460" height="292" role="img" aria-label="房间平面与当前观察方向"></canvas>
+      </div>
+      <p class="model-note">根据 14 张照片还原床位、书桌、阳台和卫生间。尺寸按照片比例估算。</p>
+    </aside>
+    <section class="stage" id="stage" aria-label="交互式寝室模型">
+      <canvas id="model" tabindex="0" aria-label="寝室三维模型，拖动旋转，滚轮或双指缩放，方向键平移"></canvas>
+      <div class="scene-label"><span class="live-dot"></span><span id="view-name" aria-live="polite">空间总览</span></div>
+      <div class="tools" aria-label="模型工具">
+        <button id="walk-toggle" aria-pressed="false" title="切换第一人称走动"><span data-icon="walk"></span><span>自由走动</span></button>
+        <button id="zoom-in" aria-label="放大" title="放大" data-icon="plus"></button>
+        <button id="zoom-out" aria-label="缩小" title="缩小" data-icon="minus"></button>
+        <button id="reset" aria-label="复位当前视角" title="复位当前视角" data-icon="reset"></button>
+        <button id="fullscreen" aria-label="切换全屏" title="切换全屏" data-icon="expand"></button>
+      </div>
+      <div id="walk-pad" aria-label="走动方向" hidden>
+        <button data-step="forward" aria-label="向前走">↑</button>
+        <button data-step="left" aria-label="向左走">←</button>
+        <button data-step="back" aria-label="向后走">↓</button>
+        <button data-step="right" aria-label="向右走">→</button>
+      </div>
+      <div class="hint" id="gesture"><span data-icon="drag" aria-hidden="true"></span><span>拖动旋转 · 滚轮缩放 · 右键平移</span></div>
+      <div class="fallback" id="fallback" hidden><p>此浏览器无法显示交互模型，当前为模型预览。</p><a href="./dorm-room.glb" download>下载 3D 模型</a></div>
+    </section>
+  </main>
+  <noscript>请启用 JavaScript 查看交互模型。也可以<a href="./dorm-room.glb">下载 3D 模型</a>。</noscript>
+  <script type="module" src="./viewer.js"></script>
+</body>
+</html>
