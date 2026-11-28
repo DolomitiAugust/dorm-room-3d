@@ -138,6 +138,7 @@ noscript{display:block;padding:14px;text-align:center}
 
 /* The two architectural photographs use taller crops than the furniture studies. */
 .entrance-study .print,.study[data-view-link="balcony-return"] .print{aspect-ratio:4/3}
-.door-action{margin-top:6px;padding:3px 0;border:0;border-bottom:1px solid currentColor;color:var(--red);background:none;font-size:12px}
+#gesture{margin-left:auto}
+.door-action{padding:2px 1px;border:0;border-bottom:1px solid currentColor;color:var(--red);background:none;font:inherit;font-weight:600}
 .door-action:hover{color:var(--ink)}
-@media(max-width:730px){.note-block{flex-wrap:wrap}.door-action{margin:0 0 0 auto}}
+@media(max-width:730px){.figure-foot:has(.door-action:not([hidden])){padding-block:0}.door-action{min-height:32px;font-size:12px}}
