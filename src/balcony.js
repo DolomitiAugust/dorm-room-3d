@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import { addSurfaceGrain } from './room.js';
+import { addBalconyLaundry } from './balcony-laundry.js';
 
 const x0 = -0.46, x1 = 1.56, z0 = 1.62, z1 = 3.72, height = 2.68;
 const cube = new THREE.BoxGeometry(1, 1, 1);
@@ -14,12 +15,13 @@ const m = {
   mortar:surface('#818381'), trim:surface('#aeb3ae'), granite:surface('#e9ebea',0.25),
   ceramic:surface('#f4f1e6',0.19), drain:surface('#a8afaf',0.27,0.64), chrome:surface('#c1c6c3',0.27,0.64),
   cavity:surface('#333936',0.74), gasket:surface('#575852',0.81),
-  pipe:surface('#b9b8a8'), rail:surface('#424644',0.50,0.48), slat:surface('#967c63'),
+  rail:surface('#424644',0.50,0.48), slat:surface('#967c63'),
   warm:surface('#e5d69f'), cotton:surface('#ddd9c7'), greyTowel:surface('#b4b3ac'),
   dark:surface('#494954'), green:surface('#bfceb0',0.35), indigo:surface('#515f8d'),
-  ice:surface('#adbfbe',0.33), basin:surface('#d6d0b5',0.39), storage:surface('#a6aaa7',0.46),
-  crate:surface('#bea477'), terracotta:surface('#a28d7d'), blush:surface('#c2939f'),
-  basinInside:surface('#f1eee0',.18), bottleCap:surface('#dce4d5',.40),
+  ice:surface('#67adbc',.44), basinInside:surface('#f1eee0',.18),
+  charcoal:surface('#222426',.21), creamCup:surface('#c5bba9',.45),
+  bristles:surface('#81ccc2',.7), cobalt:surface('#354781',.34),
+  glass: new THREE.MeshStandardMaterial({color:'#6d7d8a',metalness:.09,roughness:.23,transparent:true,opacity:.72}),
   paper:surface('#e2ddc9',.72), pink:surface('#b8888c',.49),
   wireBlue:surface('#54889d',.46,.15), enamel:surface('#e8e6dd',.47),
   capGreen:surface('#9bcbaa',.25), tubeBlue:surface('#99aaba',.52),
@@ -94,6 +96,7 @@ function shell(p,wall,ceiling) {
   });
   mirror.name='Mirror'; mirror.rotation.y=-Math.PI/2;
   mirror.position.set(x1-0.016,1.443,2.71); wall.add(mirror);
+  mirrorSpatter(wall);
   for(const z of [2.71-mirrorWidth/2,2.71+mirrorWidth/2]) {
     box(wall,m.trim,x1-.013,1.443,z,.006,mirrorHeight,.003);
   }
@@ -114,15 +117,21 @@ function ceramicBowl(p, x, y, z) {
     const height=-.137+.152*Math.pow(r/.985,2.1);
     positions.push(sx*r*Math.cos(a),height,sz*r*Math.sin(a));
     uv.push(a/(Math.PI*2)+.5,r);
-    const occlusion=.80+.20*r*r; colors.push(occlusion,occlusion,occlusion*.995);
+    // The photo shows a warm deposit on the outer side and a fine tide line under the rim.
+    const outerSide=Math.pow(Math.max(0,.5+.5*Math.cos(a-1.9)),3);
+    const fleck=.68+.32*Math.sin(a*51+r*71)*Math.cos(r*44-a*38);
+    const deposit=outerSide*Math.exp(-Math.pow((r-.69)/.32,2))*fleck;
+    const rim=.52*Math.exp(-Math.pow((r-.91)/.055,2))*(.5+.5*Math.cos(a+1.6));
+    const shade=.82+.18*r*r;
+    colors.push(shade*(1-.018*deposit-.075*rim),shade*(1-.19*deposit-.13*rim),shade*(1-.41*deposit-.30*rim));
     return positions.length/3-1;
   }
-  const angleSpan=.105, lo=.795, hi=.867;
+  const angleSpan=.072, lo=.787, hi=.875;
   const angles=[-Math.PI,-angleSpan,angleSpan,Math.PI];
   const radii=[drainRadius,lo,hi,.985];
   for(let ia=0;ia<3;ia++) for(let ir=0;ir<3;ir++) {
     if(ia===1&&ir===1) continue;
-    const na=ia===1?8:34, nr=ir===0?10:(ir===1?4:5);
+    const na=ia===1?8:60, nr=ir===0?25:(ir===1?7:9);
     const start=positions.length/3;
     for(let j=0;j<=nr;j++) for(let i=0;i<=na;i++) {
       vertex(THREE.MathUtils.lerp(angles[ia],angles[ia+1],i/na),THREE.MathUtils.lerp(radii[ir],radii[ir+1],j/nr));
@@ -151,7 +160,7 @@ function ceramicBowl(p, x, y, z) {
   mesh(p,geo,m.basinInside,x,y,z).name='Undermount oval washbasin';
   const overflow=mesh(p,new THREE.SphereGeometry(1,16,9),m.cavity,x+sx*center+.006,y-.031,z);
   overflow.scale.set(.0055,.014,.021);
-  turn(p,m.drain,x,y-.136,z,[[.015,0],[.019,.001],[.021,.003],[.020,.005],[.015,.005]],1,1,36);
+  turn(p,m.drain,x,y-.136,z,[[.014,0],[.025,.002],[.027,.004],[.024,.005],[.015,.005]],1,1,36).name='Recessed basin waste';
   turn(p,m.cavity,x,y-.135,z,[[.015,0],[0,0]],1,1,24);
   for (const offset of [-.006,.006]) {
     rod(p,m.drain,[x-.012,y-.132,z+offset],[x+.012,y-.132,z+offset],.0014,6);
@@ -185,6 +194,7 @@ function detergentJug(p,x,y,z) {
   body.rotateY(-Math.PI/2); mesh(group,body,m.green,.033,0,0);
   turn(group,m.capGreen,0,.211,-.03,[[.019,0],[.022,.002],[.023,.017],[.020,.027],[.014,.032],[0,.033]],1,1,28);
   rounded(group,m.paper,-.039,.098,-.026,.002,.09,.046,.0009);
+  return group;
 }
 
 function squeezeTube(p,x,y,z,body,band,h) {
@@ -209,6 +219,186 @@ function wipingCloth(p,x,y,z) {
   mesh(p,geo,m.cotton,x,y,z).name='Counter wiping cloth';
 }
 
+function seededNoise(seed) {
+  return () => {seed=(Math.imul(1664525,seed)+1013904223)>>>0;return seed/4294967296;};
+}
+
+// Combine the individual drops into one drawable surface. Alpha at the different
+// radii distinguishes a dry mineral edge from a damp patch on the polished stone.
+function splashMarks(parent,name,material,spots,rings,project,uvAt) {
+  const pos=[], uv=[], color=[], indices=[], slices=14;
+  for(const [cx,cy,rx,ry,phase,intensity] of spots) {
+    const first=pos.length/3;
+    for(const [radius,opacity] of rings) {
+      for(let k=0;k<slices;k++) {
+        const a=k*Math.PI*2/slices, jitter=1+.13*Math.sin(3*a+phase)+.12*Math.sin(5*a-phase*.5);
+        const x=cx+Math.cos(a)*rx*radius*jitter, y=cy+Math.sin(a)*ry*radius*jitter;
+        pos.push(...project(x,y)); uv.push(...uvAt(x,y));
+        color.push(1,1,1,opacity*intensity*(.86+.14*Math.cos(a+phase)));
+      }
+    }
+    for(let row=0;row<rings.length-1;row++) for(let k=0;k<slices;k++){
+      const a=first+row*slices+k,b=first+row*slices+(k+1)%slices;
+      indices.push(a,b,a+slices,b,b+slices,a+slices);
+    }
+  }
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+  geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+  geo.setAttribute('color',new THREE.Float32BufferAttribute(color,4));
+  geo.setIndex(indices); geo.computeVertexNormals();
+  const marks=mesh(parent,geo,material); marks.name=name; marks.castShadow=false; marks.receiveShadow=false;
+  marks.renderOrder=2; return marks;
+}
+
+function mirrorSpatter(wall) {
+  const random=seededNoise(1741), spots=[];
+  for(let i=0;i<330;i++) {
+    const z=1.9+1.64*Math.pow(random(),.55), y=1.001+.88*Math.pow(random(),1.5);
+    const r=.0009+.0031*Math.pow(random(),3);
+    spots.push([z,y,r,r*(1+random()*.65),random()*7,.42+.56*random()]);
+  }
+  const residue=new THREE.MeshBasicMaterial({color:0xe2e1d7,transparent:true,depthWrite:false,vertexColors:true,side:THREE.DoubleSide});
+  splashMarks(wall,'Dried spray on balcony mirror',residue,spots,[[.001,.05],[.61,.045],[.79,.23],[1,0]],
+    (z,y)=>[x1-.0176,y,z],(z,y)=>[z,y]);
+}
+
+function counterMoisture(p,top,basinX,basinZ,cx,cz) {
+  const random=seededNoise(6117),spots=[];
+  for(let i=0;i<230;i++){
+    const x=1.025+random()*.48, z=2.70+random()*.83;
+    const r=.002+.021*Math.pow(random(),3),rx=r*(.65+random()*.8),rz=r*(1+random()*.6);
+    const outside=Math.pow((x-basinX)/(.137+1.3*rx),2)+Math.pow((z-basinZ)/(.202+1.3*rz),2);
+    if(outside<1 || x-rx*1.25<1.014 || x+rx*1.25>1.518)continue;
+    spots.push([x,z,rx,rz,random()*9,.55+random()*.44]);
+  }
+  // Small pools collect just outside the oval cutout, especially towards the cups.
+  for(let i=0;i<110;i++){
+    const a=random()*Math.PI*2;
+    if(Math.sin(a)>.2&&random()<.58)continue;
+    const offset=.005+.021*random();
+    const x=basinX+(.137+offset)*Math.cos(a), z=basinZ+(.202+offset)*Math.sin(a);
+    const r=.002+.005*random(); spots.push([x,z,r,r*1.4,random()*8,.75]);
+  }
+  const wet=m.granite.clone(); wet.name='Wet polished black stone';
+  wet.color.set('#6f7475');wet.roughness=.075;wet.vertexColors=true;wet.transparent=true;
+  wet.depthWrite=false;wet.side=THREE.DoubleSide;
+  splashMarks(p,'Wet stone around the tap and cups',wet,spots,[[.001,.86],[.58,.83],[.86,.62],[1,0]],
+    (x,z)=>[x,top+.00055,z],(x,z)=>[z-cz,x-cx]);
+}
+
+function flexibleDrain(p,x,y,z) {
+  const pipe=labeled(p,'Corrugated silver hose to floor');
+  const floorX=1.343, floorZ=z+.211;
+  const path=new THREE.CatmullRomCurve3([v(x,y,z),v(x+.001,y-.081,z),v(x+.008,.39,z+.046),
+    v(x+.045,.184,z+.131),v(floorX,.073,floorZ-.011),v(floorX,.028,floorZ)]);
+  const length=path.getLength(), ridges=Math.round(length/.009), steps=ridges*4, sides=14;
+  const frames=path.computeFrenetFrames(steps,false), pos=[],uv=[],indices=[];
+  for(let i=0;i<=steps;i++){
+    const t=i/steps,c=path.getPointAt(t),r=.0168+.0024*Math.cos(t*Math.PI*2*ridges);
+    for(let k=0;k<=sides;k++){
+      const a=k*Math.PI*2/sides;
+      const pt=c.clone().addScaledVector(frames.normals[i],r*Math.cos(a)).addScaledVector(frames.binormals[i],r*Math.sin(a));
+      pos.push(pt.x,pt.y,pt.z);uv.push(k/sides,t);
+      if(i<steps&&k<sides){const j=i*(sides+1)+k;indices.push(j,j+1,j+sides+1,j+1,j+sides+2,j+sides+1);}
+    }
+  }
+  const geo=new THREE.BufferGeometry();geo.setIndex(indices);
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+  geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geo.computeVertexNormals();
+  mesh(pipe,geo,m.drain);
+  turn(pipe,m.ceramic,floorX,-.014,floorZ,[[.037,0],[.037,.012],[.033,.017],[.030,.018]],1,1,32);
+  turn(pipe,m.chrome,floorX,.003,floorZ,[[.030,0],[.030,.010],[.025,.014],[.024,.030],[.021,.031]],1,1,32);
+  turn(pipe,m.enamel,x,y-.037,z,[[.022,0],[.025,.005],[.025,.026],[.021,.035]],1,1,28);
+}
+
+function perforatedInfuser(p,x,y,z) {
+  const basket=labeled(p,'Perforated steel tea infuser in screw lid',x,y,z);
+  turn(basket,m.charcoal,0,0,0,[[0,0],[.035,0],[.037,.004],[.037,.017],[.034,.020],[.031,.020],[.030,.007],[0,.007]],1,1,36);
+  const bottom=.013,h=.046, segments=21,bands=7,positions=[],uv=[],indices=[];
+  function point(a,t){
+    const radius=.0275-.006*t+.0018*Math.sin(Math.PI*t);
+    positions.push(radius*Math.cos(a),bottom+t*h,radius*Math.sin(a));
+    uv.push(a/(Math.PI*2),t);
+  }
+  // Annuli in angle/height space leave real openings through the steel basket.
+  for(let j=0;j<bands;j++) for(let i=0;i<segments;i++){
+    const start=positions.length/3;
+    for(const edge of [true,false])for(let k=0;k<8;k++) {
+      const a=k*Math.PI/4,c=Math.cos(a),d=Math.sin(a);
+      const r=edge ? .50/Math.max(Math.abs(c),Math.abs(d)) : .266;
+      point((i+.5+c*r)*Math.PI*2/segments,(j+.5+d*r)/bands);
+    }
+    for(let k=0;k<8;k++){
+      const a=start+k,b=start+(k+1)%8;
+      indices.push(a,a+8,b,b,a+8,b+8);
+    }
+  }
+  const geo=new THREE.BufferGeometry();geo.setIndex(indices);
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+  geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geo.computeVertexNormals();
+  const steel=m.drain.clone();steel.side=THREE.DoubleSide;steel.name='Perforated brushed steel';mesh(basket,geo,steel);
+  turn(basket,m.drain,0,bottom+h,0,[[.0216,0],[.021,.002],[.015,.003],[0,.003]],1,1,28);
+}
+
+function electricBrush(p,x,y,z,lying) {
+  const brush=labeled(p,lying?'White toothbrush laid across smoky cup':'Upright mint-tipped toothbrush',x,y,z);
+  turn(brush,m.enamel,0,0,0,[[0,0],[.009,0],[.011,.004],[.0108,.067],[.0096,.097],
+    [.005,.114],[.0035,.125],[.0028,.16],[.0028,.168],[0,.17]],1,1,22);
+  rounded(brush,m.enamel,0,.165,0,.0075,.019,.0055,.0024);
+  for(let i=0;i<6;i++){
+    const tint=i===0||i===3?m.tubeBlue:m.bristles;
+    rounded(brush,tint,-.0034,.158+i*.0027,0,.0045,.0024,.006,.0009);
+  }
+  if(lying) brush.rotation.x=-1.46;
+  else {brush.rotation.z=-.074;brush.rotation.x=-.047;}
+}
+
+function cobaltBottle(p,x,top,z) {
+  const bottle=labeled(p,'Waisted cobalt toiletry bottle',x,top,z);
+  turn(bottle,m.cobalt,0,0,0,[[0,0],[.034,0],[.036,.005],[.037,.016],[.032,.102],
+    [.023,.156],[.022,.216],[.024,.221],[0,.222]],.84,1,32);
+  turn(bottle,m.cobalt,0,.222,0,[[.024,0],[.025,.003],[.025,.014],[.023,.022],[0,.023]],.84,1,32);
+  rounded(bottle,m.indigo,-.002,.245,.003,.030,.004,.031,.0017);
+  for(let row=0;row<6;row++){
+    const w=row===0?.017:(row>3?.009:.013);
+    box(bottle,m.ice,-.024,.052+.0073*row,0,.001,.0012,w);
+  }
+}
+
+function vanityItems(p,top) {
+  const travel=labeled(p,'Black open travel mug',1.215,top,2.265);
+  turn(travel,m.charcoal,0,0,0,[[0,0],[.029,0],[.034,.005],[.035,.127],[.032,.132],
+    [.032,.149],[.030,.150],[.028,.147],[.029,.028],[0,.024]],1,1,32);
+  for(const y of [.135,.141])turn(travel,m.charcoal,0,y,0,[[.032,0],[.034,.001],[.034,.003],[.032,.004]],1,1,28);
+  curvedTube(travel,m.charcoal,[[0,.112,.032],[0,.105,.047],[0,.077,.052],[0,.035,.045],[0,.034,.032]],.004,20);
+  perforatedInfuser(p,1.128,top,2.262);
+  const roll=labeled(p,'Dark cylindrical item beside red bag',1.057,top+.017,2.366);
+  const darkItem=turn(roll,m.charcoal,0,0,0,[[0,-.064],[.014,-.064],[.017,-.057],[.017,.052],[.014,.061],[.011,.062],[0,.062]],1,1,22);
+  darkItem.rotation.x=Math.PI/2;roll.rotation.y=-.16;
+
+  const cup=labeled(p,'Beige handled toothbrush cup',1.437,top,2.478);
+  turn(cup,m.creamCup,0,0,0,[[0,0],[.026,0],[.029,.003],[.034,.099],[.033,.103],[.030,.103],[.027,.009],[0,.009]],1,1,28);
+  curvedTube(cup,m.creamCup,[[-.023,.079,-.017],[-.041,.077,-.029],[-.042,.039,-.03],[-.034,.021,-.023],[-.02,.024,-.016]],.004,21);
+  electricBrush(cup,0,.01,0,false);
+
+  const jug=detergentJug(p,1.435,top,2.586); jug.rotation.y=.98;
+  squeezeTube(p,1.251,top,2.598,m.enamel,m.ice,.143);
+  squeezeTube(p,1.45,top,2.71,m.pink,m.enamel,.131);
+  squeezeTube(p,1.317,top,2.765,m.enamel,m.tubeBlue,.139);
+  const razor=labeled(p,'White and aquamarine Y-shaped razor',1.263,top+.005,2.683);
+  rounded(razor,m.enamel,-.017,.002,0,.057,.009,.018,.004);
+  for(const side of [-1,1]) curvedTube(razor,m.ice,[[.003,.003,0],[.016,.005,side*.011],[.030,.008,side*.017]],.003,10);
+  rounded(razor,m.ice,.032,.009,0,.012,.008,.042,.0035);
+  box(razor,m.drain,.035,.013,0,.005,.001,.033);
+  const glass=labeled(p,'Smoky blue rinsing cup',1.403,top,2.85);
+  turn(glass,m.glass,0,0,0,[[0,0],[.024,0],[.028,.003],[.034,.089],[.034,.093],[.031,.093],
+    [.031,.088],[.025,.009],[0,.009]],1,1,28);
+  electricBrush(p,1.403,top+.094,2.936,true);
+  cobaltBottle(p,1.454,top,2.958);
+  wipingCloth(p,1.471,top,2.525);
+}
+
 function washstand(p) {
   const cx=1.283, cz=2.745, top=0.865, basinX=1.265, basinZ=3.115;
   const slabShape=new THREE.Shape();
@@ -229,36 +419,10 @@ function washstand(p) {
   const bowlSeat=top-.044;
   ceramicBowl(p,basinX,bowlSeat,basinZ);
   mixer(p,1.468,top,basinZ);
-  curvedTube(p,m.pipe,[[basinX,bowlSeat-.14,basinZ],[basinX,.51,basinZ],[1.313,.45,basinZ],[1.39,.49,basinZ],[1.411,.55,basinZ],[1.55,.55,basinZ]],.021);
-  detergentJug(p,1.421,top,2.345);
-  turn(p,m.indigo,1.459,top,2.815,[[0,0],[.027,0],[.032,.016],[.028,.141],[.022,.186],[.021,.199],[0,.199]],.90,1,28);
-  turn(p,m.indigo,1.459,top+.199,2.815,[[.022,0],[.022,.007],[.019,.009],[0,.009]],.90,1,28);
-  squeezeTube(p,1.39,top,2.668,m.enamel,m.ice,.125);
-  squeezeTube(p,1.372,top,2.727,m.tubeBlue,m.enamel,.115);
-  wipingCloth(p,1.447,top,3.462);
-  for(const [z,tint,angle] of [[2.515,m.cotton,.30],[2.533,m.pink,-.20]]) {
-    rod(p,tint,[1.375,top+.015,z],[1.349,top+.13,z+angle*.08],.0038);
-    const head=mesh(p,new THREE.SphereGeometry(1,10,7),tint,1.345,top+.144,z+angle*.09);
-    head.scale.set(.006,.017,.004);head.rotation.z=.2;
-  }
-  turn(p,m.chrome,1.375,top,2.523,[[0,0],[.025,0],[.03,.084],[.028,.087],[.026,.085],[.022,.006],[0,.006]],1,1,28);
-  // Stacked translucent-looking bins support the large laundry bowl by the door.
-  const binX=0.773;
-  for(const y of [0.17,0.467]){
-    box(p,m.storage,binX,y,1.965,0.433,0.273,0.444);
-    box(p,m.trim,binX,y+0.137,1.965,0.455,0.018,0.458);
-    box(p,m.concrete,binX-0.219,y+0.068,1.965,0.005,0.015,0.111);
-  }
-  box(p,m.crate,binX,0.623,1.965,0.456,0.033,0.461);
-  turn(p,m.basin,binX,0.639,1.971,[[0,0],[0.145,0],[0.182,0.06],[0.221,0.171],
-    [0.229,0.177],[0.233,0.185],[0.220,0.19],[0.209,0.18],[0.171,0.066],
-    [0.137,0.02],[0,0.02]],0.95,1.03,36);
-  const laundry=new THREE.SphereGeometry(1,9,6);
-  for (const [x,z,a,s,mat] of [[binX-0.029,1.937,0.48,0.11,m.greyTowel],[binX+0.041,2.002,-0.44,0.092,m.dark]]) {
-    const fold=mesh(p,laundry,mat,x,0.696,z); fold.scale.set(s,0.037,s*0.56); fold.rotation.y=a;
-  }
-  turn(p,m.terracotta,1.26,0.01,2.39,[[0,0],[0.10,0],[0.124,0.19],[0.13,0.195],
-    [0.13,0.207],[0.120,0.207],[0.094,0.015],[0,0.015]],1,1,22);
+  flexibleDrain(p,basinX,bowlSeat-.14,basinZ);
+  counterMoisture(p,top,basinX,basinZ,cx,cz);
+  vanityItems(p,top);
+  addBalconyLaundry(p);
 }
 
 function textile(p,mat,cx,top,cz,width,length,folds,phase=0) {

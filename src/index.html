@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#20384b">
-  <meta name="description" content="一份根据十九张现场照片整理的房间建模笔记，包含交互模型、平面索引和家具近景与入口外立面。">
+  <meta name="description" content="一份根据二十三张现场照片整理的房间建模笔记，包含交互模型、平面索引和家具近景与入口外立面。">
   <link rel="icon" href="data:,">
   <title>房间建模笔记 · 工程笔记</title>
   <link rel="stylesheet" href="./style.css">
@@ -31,7 +31,7 @@
         <p>以床间过道为基准，对照照片记录两侧书桌、床尾与阳台，再从走廊看入口门窗。</p>
       </div>
       <dl class="specs">
-        <div><dt>参考资料</dt><dd><strong>19</strong> 张现场照片</dd></div>
+        <div><dt>参考资料</dt><dd><strong>23</strong> 张现场照片</dd></div>
         <div><dt>尺寸依据</dt><dd>按照片比例估算</dd></div>
       </dl>
     </header>
@@ -64,7 +64,7 @@
           <p class="plan-key"><i aria-hidden="true"></i>当前观察方向</p>
         </details>
         <section class="view-block"><h2>观察位置</h2><nav id="views" aria-label="观察位置"></nav></section>
-        <section class="note-block"><h2><span data-icon="pencil" aria-hidden="true"></span>观察笔记</h2><p id="view-note">两张床沿过道相对摆放。灰门一端是书桌，过道另一端连接阳台。</p></section>
+        <section class="note-block"><h2><span data-icon="pencil" aria-hidden="true"></span>观察笔记</h2><p id="view-note">两张床沿过道相对摆放。灰门一端是书桌，过道另一端连接阳台。</p><button type="button" id="door-toggle" class="door-action" hidden>打开玻璃门</button></section>
       </aside>
     </section>
 
@@ -75,7 +75,8 @@
         <a class="study" data-view-link="bed-end" href="#bed-end"><div class="print"><img src="./study-bed-end.webp" loading="lazy" width="800" height="440" alt="黑色床帘、灰纱床尾与覆着外套的行李箱"><span class="letter">B</span></div><h3>黑帘床尾 <span data-icon="arrow"></span></h3><p>黑布垂过床侧木板。床尾灰纱左侧起褶，浅色拉链沿边缘转过两个圆角。</p></a>
         <a class="study" data-view-link="right" href="#right"><div class="print"><img src="./study-right.webp" loading="lazy" width="800" height="440" alt="蓝帘床边的双门书柜、风扇和合盖笔记本"><span class="letter">C</span></div><h3>右侧书桌 <span data-icon="arrow"></span></h3><p>两台风扇并排放在搁板左端，桌前沿搁着眼镜。柜侧紧靠蓝帘床尾。</p></a>
         <a class="study" data-view-link="balcony" href="#balcony"><div class="print"><img src="./study-balcony.webp" loading="lazy" width="1152" height="632" alt="黑石台面、嵌入式椭圆台盆与窗前晾着的毛巾"><span class="letter">D</span></div><h3>阳台洗漱区 <span data-icon="arrow"></span></h3><p>椭圆台盆嵌在靠栏杆的一端。天花板吊着晾衣杆，浅色窗帘沿另一条轨道拉开。</p></a>
-        <a class="study elevation" data-view-link="entrance" href="#entrance"><div class="print"><img src="./study-entrance.webp" loading="lazy" width="1008" height="756" alt="从走廊看，灰色内凹门洞在左，深色横窗和门牌在右"><span class="letter">E</span></div><div class="elevation-copy"><h3>走廊侧入口 <span data-icon="arrow"></span></h3><p>灰门退在外墙后，门槛一直铺到门扇。右侧横窗嵌在斜窗边里，门牌位于窗的左下方。</p></div></a>
+        <a class="study entrance-study" data-view-link="entrance" href="#entrance"><div class="print"><img src="./study-entrance.webp" loading="lazy" width="1008" height="756" alt="从走廊看，灰色内凹门洞在左，深色横窗和门牌在右"><span class="letter">E</span></div><h3>走廊侧入口 <span data-icon="arrow"></span></h3><p>灰门退在外墙后，门槛一直铺到门扇。右侧横窗嵌在斜窗边里，门牌位于窗的左下方。</p></a>
+        <a class="study" data-view-link="balcony-return" href="#balcony-return"><div class="print"><img src="./study-balcony-return.webp" loading="lazy" width="900" height="756" alt="从阳台回看玻璃门、灰框纱窗、木凳上的橙色纸箱和白色洗衣盆"><span class="letter">F</span></div><h3>阳台回望 <span data-icon="arrow"></span></h3><p>玻璃门旁是带横档的纱窗。窗前用木凳托起纸箱和大盆，左侧墙上开有百叶通风口。</p></a>
       </div>
     </section>
   </main>

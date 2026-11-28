@@ -117,6 +117,36 @@ function tileWall(g,axis) {
   if(xWall)box(g,m.base,left+.009,.041,(a+b)/2,.018,.108,b-a);
   else box(g,m.base,(a+b)/2,.041,front-.009,b-a,.108,.018);
 }
+// Clerestory in the bathroom partition, directly beside the room's balcony door.
+const louvre = {near:1.75, far:2.38, sill:1.52, head:1.97};
+function balconyLouvre(g) {
+  const unit=new THREE.Group();
+  unit.name='Bathroom partition louvre beside balcony door';
+  unit.position.set(right,(louvre.sill+louvre.head)/2,(louvre.near+louvre.far)/2);
+  g.add(unit);
+  const w=louvre.far-louvre.near,h=louvre.head-louvre.sill;
+  const enamel=mat('#454c4e',.51,.28), inner=mat('#343b3d',.66);
+  for(const z of [-1,1]) {
+    box(unit,enamel,0,0,z*(w-.030)/2,.078,h,.030);
+    box(unit,inner,-.002,0,z*(w-.067)/2,.036,h-.044,.009);
+  }
+  for(const y of [-1,1]) box(unit,enamel,0,y*(h-.028)/2,0,.078,.028,w);
+  const sections=[],faces=[];
+  const profile=[[-.029,.025],[-.022,.026],[.025,-.015],[.032,-.015],[.032,-.020],[.022,-.021],[-.029,.019]];
+  for(let blade=0;blade<7;blade++){
+    const y=-h/2+.051+blade*(h-.099)/6;
+    const a=sections.length/3,n=profile.length;
+    for(const end of [-1,1]) for(const [x,dy] of profile) sections.push(x,y+dy,end*(w-.064)/2);
+    for(let i=0;i<n;i++){
+      const j=(i+1)%n;
+      faces.push(a+i,a+j,a+i+n,a+j,a+j+n,a+i+n);
+    }
+  }
+  const slats=new THREE.BufferGeometry();
+  slats.setAttribute('position',new THREE.Float32BufferAttribute(sections,3));slats.setIndex(faces);slats.computeVertexNormals();
+  enamel.side=THREE.DoubleSide;
+  put(unit,slats,enamel,0,0,0).name='Angled bathroom vent blades';
+}
 function partitionWall(g) {
   const z=(doorStart+doorEnd)/2, y=2.35, radius=.084;
   const contour=new THREE.Shape();
@@ -124,9 +154,14 @@ function partitionWall(g) {
   contour.lineTo(doorEnd,doorTop);contour.lineTo(doorEnd,0);contour.lineTo(front,0);
   contour.lineTo(front,height);contour.lineTo(rear,height);contour.closePath();
   const opening=new THREE.Path();opening.absarc(z,y,radius,0,2*Math.PI,true);contour.holes.push(opening);
+  const ventCut=new THREE.Path();
+  ventCut.moveTo(louvre.near,louvre.sill);ventCut.lineTo(louvre.near,louvre.head);
+  ventCut.lineTo(louvre.far,louvre.head);ventCut.lineTo(louvre.far,louvre.sill);ventCut.closePath();
+  contour.holes.push(ventCut);
   const geo=new THREE.ExtrudeGeometry(contour,{depth:.065,curveSegments:24,bevelEnabled:false});
   geo.applyMatrix4(new THREE.Matrix4().makeBasis(v(0,0,1),v(0,1,0),v(-1,0,0)));
   put(g,geo,m.wall,right+.031,0,0);
+  balconyLouvre(g);
   for(const [start,end] of [[rear,doorStart],[doorEnd,front]]) {
     box(g,m.base,right-.039,.041,(start+end)/2,.014,.108,end-start);
   }

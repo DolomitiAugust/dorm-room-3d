@@ -35,7 +35,9 @@ const views = [
   { id: 'right', name: '右侧书桌', eye: [-0.18, 1.22, -1.45], look: [1.23, 1.12, -1.41], fov: 73, minHorizontalFov: 52, inside: true },
   { id: 'bed-end', name: '黑帘床尾', eye: [0.27, 1.43, -2.05], look: [-0.97, 0.78, -0.53], fov: 61, minHorizontalFov: 52, inside: true },
   { id: 'glass', name: '面向阳台', eye: [0.02, 1.54, -1.37], look: [0, 1.34, 1.68], fov: 73, inside: true },
-  { id: 'balcony', name: '阳台洗漱区', eye: [-0.13, 1.57, 1.94], look: [0.96, 1.12, 3.18], fov: 85, inside: true },
+  { id: 'balcony', name: '阳台洗漱区', eye: [.21, 1.51, 2.12], look: [1.04, 1.07, 3.04], fov: 82, inside: true },
+  { id: 'balcony-return', name: '阳台回望', eye: [.245, 1.35, 3.15], look: [.31, 1.05, 1.63], fov: 76, minHorizontalFov: 65, inside: true },
+  { id: 'vanity', name: '洗手台近看', eye: [-.25, 1.47, 2.84], look: [1.32, .90, 2.83], fov: 54, minHorizontalFov: 55, inside: true },
   { id: 'bath', name: '卫生间', eye: [0.09, 1.55, 3.09], look: [-1.08, 1.24, 3.40], fov: 81, inside: true },
   { id: 'entrance', name: '走廊侧入口', eye: [.02, 1.35, -4.69], look: [.13, 1.16, -3.18], fov: 73, minHorizontalFov: 73, exterior: true },
   { id: 'plan', name: '俯看布局', eye: [0, 10.9, 0.46], look: [0, 0.2, 0.45], fov: 39 }
@@ -50,15 +52,18 @@ const fieldNotes = {
   'bed-end': '黑布的横折痕延伸到床侧，下缘盖住一部分木板。灰纱一侧松、一侧紧，浅色包边一直绕到床脚。',
   glass: '玻璃门设在两床之间，打开的门扇伸入阳台。',
   balcony: '面朝栏杆，左手的长镜沿黑石台面延伸。两根吊杆支撑晾衣杆，靠窗还有一条独立的帘轨。',
+  'balcony-return': '从栏杆边回看，玻璃门在左，带横档的纱窗在右。白色大盆垫在凳子上的橙色箱子上，和台面里的洗手盆分开。',
+  vanity: '镜前有两把电动牙刷，一把立在米色杯里，一把横搁在蓝灰色杯上。台面下的两个浅盆收着衣物，银色排水软管弯向地面。',
   bath: '卫生间入口靠外栏杆，门向里开，给阳台一侧留出通道。'
 };
-const viewOrder = ['overview','aisle','plan','left','bed-end','right','glass','balcony','bath','entrance'];
+const viewOrder = ['overview','aisle','plan','left','bed-end','right','glass','balcony','bath','entrance','balcony-return','vanity'];
 const details = [
   { id:'left', letter:'A', point:[-1.07,1.73,-2.49], offset:[-48,-29] },
   { id:'bed-end', letter:'B', point:[-.89,.71,-1.14], offset:[-55,35] },
   { id:'right', letter:'C', point:[1.22,1.75,-1.41], offset:[41,-29] },
   { id:'balcony', letter:'D', point:[1.265,.865,3.115], offset:[-41,30] },
-  { id:'entrance', letter:'E', point:[.81,2.02,-3.18], offset:[48,-37] }
+  { id:'entrance', letter:'E', point:[.81,2.02,-3.18], offset:[48,-37] },
+  { id:'balcony-return', letter:'F', point:[.40,1.56,1.645], offset:[-43,-35] }
 ];
 const byId = id => document.getElementById(id);
 const stage = byId('stage');
@@ -100,6 +105,20 @@ function start(renderer) {
   const scene = new THREE.Scene();
   renderer.setClearColor(0xf1f2eb, 0);
   const room = makeRoom();
+  const balconyLeaf=room.frontWall.getObjectByName('Outward-open glass balcony door');
+  const balconyCurtain=room.frontWall.getObjectByName('Balcony door curtain');
+  const openAngle=balconyLeaf.rotation.y;
+  const doorToggle=byId('door-toggle');
+  let doorClosed=false;
+  function setDoorPose(closed) {
+    balconyLeaf.rotation.y=closed ? 0 : openAngle;
+    balconyCurtain.morphTargetInfluences[0]=closed ? 1 : 0;
+  }
+  function showDoor(closed) {
+    doorClosed=closed;setDoorPose(closed);
+    doorToggle.textContent=closed ? '打开玻璃门' : '合上玻璃门';
+  }
+  doorToggle.addEventListener('click',()=>{showDoor(!doorClosed);invalidate();});
   const balcony = makeBalcony();
   const bath = makeBathroom();
   const model = new THREE.Group();
@@ -207,6 +226,7 @@ function start(renderer) {
   byId('walk-toggle').onclick = () => {
     if (walk.active) { applyView(active, false); return; }
     flight = null;
+    showDoor(false);doorToggle.hidden=true;
     let v = views[active];
     if (!v.inside) v = views[1];
     // Start in the open aisle or at the doorway selected by the visitor.
@@ -221,6 +241,8 @@ function start(renderer) {
     if (walk.active) walk.stop();
     walkUI(false);
     active = i;
+    showDoor(views[i].id==='balcony-return');
+    doorToggle.hidden=!['balcony-return','glass'].includes(views[i].id);
     const dest = pose(i);
     viewButtons.forEach((b, n) => b.setAttribute('aria-pressed', String(n === i)));
     byId('view-name').textContent = views[i].name;
@@ -341,7 +363,7 @@ function start(renderer) {
     }
     renderer.render(scene, camera);
     camera.getWorldDirection(direction);
-    drawNotebookPlan(mini,camera.position,direction);
+    drawNotebookPlan(mini,camera.position,direction,doorClosed);
     drawMarkers();
     stage.dataset.ready = 'true';
   }
@@ -379,6 +401,7 @@ function start(renderer) {
       const { GLTFExporter } = await import('three/addons/exporters/GLTFExporter.js');
       // Planar mirror shaders are renderer-specific. GLB carries a portable
       // metallic material for this surface, and all other materials as authored.
+      setDoorPose(false);
       const replacements = [];
       model.traverse(obj => {
         if (obj.material?.isShaderMaterial) {
@@ -390,6 +413,7 @@ function start(renderer) {
       try {
         data = await new GLTFExporter().parseAsync(model, {binary:true, onlyVisible:false, maxTextureSize:2048});
       } finally {
+        setDoorPose(doorClosed);
         for (const [obj,original] of replacements) { obj.material.dispose(); obj.material = original; }
       }
       const url = URL.createObjectURL(new Blob([data], {type:'model/gltf-binary'}));

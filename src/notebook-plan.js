@@ -9,7 +9,7 @@ const px=z=>sheetW/2+(z-.45)*scale;
 const py=x=>sheetH/2-x*scale;
 const clamp=(t,a,b)=>Math.max(a,Math.min(b,t));
 
-function drawPlate(c) {
+function drawPlate(c,doorClosed) {
   function line(x,z,xx,zz,weight=1,color=ink) {
     c.beginPath(); c.moveTo(px(z),py(x)); c.lineTo(px(zz),py(xx));
     c.lineWidth=weight; c.strokeStyle=color; c.stroke();
@@ -65,7 +65,11 @@ function drawPlate(c) {
   box(1.025,1.94,1.54,3.55,'#e6e8e3');
   oval(1.265,3.115,.137,.202,paper);
   line(1.47,3.115,1.35,3.115,.75);
-  oval(.76,1.97,.18,.19,null);
+  box(.573,1.754,.997,2.178,null,.48);
+  oval(.785,1.966,.216,.202,paper);
+  box(.362,1.832,.536,2.169,'#e6e2d7',.55);
+  oval(1.118,2.363,.171,.168,null);
+  oval(1.141,2.701,.151,.151,null);
   box(-1.246,1.854,-.774,2.546,'#eeefea',.58);
   oval(-1.01,2.20,.127,.265,paper);
   box(-1.13,1.683,-.83,1.80,null,.5);
@@ -77,7 +81,8 @@ function drawPlate(c) {
   line(.375,-2.82,1.245,-2.82,.85,detail);
   for(const x of [.328,1.292]) line(x,-3.18,x,-2.82,.7,detail);
   line(-1.56,-3.18,.328,-3.18,1.0,detail);line(1.292,-3.18,1.56,-3.18,1.0,detail);
-  line(-1.56,1.62,-.44,1.62,2);line(.44,1.62,1.56,1.62,2);
+  line(-1.56,1.62,-.44,1.62,2);line(.44,1.62,.482,1.62,2);
+  line(1.206,1.62,1.56,1.62,2);
   line(-.46,1.62,-.46,bathroomDoor.start,1.7);
   line(-.46,bathroomDoor.end,-.46,3.72,1.7);
   line(-1.56,3.72,-.46,3.72,2);
@@ -85,11 +90,14 @@ function drawPlate(c) {
   for(let i=0;i<=7;i++){
     const x=-.46+i*2.02/7;line(x,3.66,x,3.76,.8);
   }
-  swing(-.437,1.672,-.018,2.433,-Math.PI/2);
+  // Fine twin lines mark the sash adjoining the hinged door.
+  for(const z of [1.606,1.645]) line(.482,z,1.206,z,.55,detail);
+  if(doorClosed) line(-.437,1.672,.432,1.672,1.05);
+  else swing(-.437,1.672,-.018,2.433,-Math.PI/2);
   swing(bathroomDoor.hingeX,bathroomDoor.hingeZ,bathroomDoor.tipX,bathroomDoor.tipZ,0);
 }
 
-function plate(canvas,w,h,dpr) {
+function plate(canvas,w,h,dpr,doorClosed) {
   const back=document.createElement('canvas');
   back.width=Math.round(w*dpr);back.height=Math.round(h*dpr);
   const ctx=back.getContext('2d');
@@ -98,19 +106,19 @@ function plate(canvas,w,h,dpr) {
   ctx.setTransform(dpr,0,0,dpr,0,0);
   ctx.fillStyle=paper;ctx.fillRect(0,0,w,h);
   ctx.translate(left,top);ctx.scale(zoom,zoom);
-  drawPlate(ctx);
-  const result={back,w,h,dpr,zoom,left,top};
+  drawPlate(ctx,doorClosed);
+  const result={back,w,h,dpr,zoom,left,top,doorClosed};
   drawings.set(canvas,result);
   return result;
 }
 
-export function drawNotebookPlan(canvas,position,direction) {
+export function drawNotebookPlan(canvas,position,direction,doorClosed=false) {
   const w=canvas.clientWidth,h=canvas.clientHeight;
   if(!(w>0 && h>0)) return;
   const dpr=Math.min(window.devicePixelRatio||1,2.5);
   let frame=drawings.get(canvas);
-  if(!frame || frame.w!==w || frame.h!==h || frame.dpr!==dpr) {
-    frame=plate(canvas,w,h,dpr);
+  if(!frame || frame.w!==w || frame.h!==h || frame.dpr!==dpr || frame.doorClosed!==doorClosed) {
+    frame=plate(canvas,w,h,dpr,doorClosed);
     if(canvas.width!==frame.back.width) canvas.width=frame.back.width;
     if(canvas.height!==frame.back.height) canvas.height=frame.back.height;
   }

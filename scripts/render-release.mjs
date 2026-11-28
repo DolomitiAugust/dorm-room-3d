@@ -8,7 +8,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const directory = process.argv[2] ? path.resolve(process.argv[2]) : fileURLToPath(new URL('../docs/', import.meta.url));
 const modulePath = process.env.PLAYWRIGHT_CORE_MODULE;
 const { chromium } = await import(modulePath ? pathToFileURL(path.resolve(modulePath)).href : 'playwright-core');
-const views = ['空间总览', '中央过道', '左侧书桌', '右侧书桌', '黑帘床尾', '面向阳台', '阳台洗漱区', '卫生间', '走廊侧入口', '俯看布局'];
+const views = ['空间总览', '中央过道', '左侧书桌', '右侧书桌', '黑帘床尾', '面向阳台', '阳台洗漱区', '卫生间', '走廊侧入口', '阳台回望', '洗手台近看', '俯看布局'];
 const prefix = '/dorm-room-3d/';
 const plates = [
   {view:'overview', name:'空间总览', file:'preview.webp', zoom:0},
@@ -16,6 +16,7 @@ const plates = [
   {view:'right', name:'右侧书桌', file:'study-right.webp', zoom:3},
   {view:'bed-end', name:'黑帘床尾', file:'study-bed-end.webp', zoom:0},
   {view:'balcony', name:'阳台洗漱区', file:'study-balcony.webp', zoom:0},
+  {view:'balcony-return', name:'阳台回望', file:'study-balcony-return.webp', zoom:0, size:[900,756]},
   {view:'entrance', name:'走廊侧入口', file:'study-entrance.webp', zoom:0, size:[1008,756]},
 ];
 const plateWidth=1152, plateHeight=632;
@@ -223,6 +224,17 @@ try {
     const top=await page.locator('#stage').evaluate(el=>el.getBoundingClientRect().top);
     assert(top>=0 && top<page.viewportSize().height, 'Close-up drawing is outside the viewport');
   }
+  await selectView(page,'阳台回望');
+  const doorButton=page.locator('#door-toggle');
+  const closedFrame=await checkFrame(page);
+  const closedPlan=await page.locator('#plan').evaluate(c=>c.toDataURL());
+  assert.equal(await doorButton.innerText(),'打开玻璃门');
+  await doorButton.click(); await nextPaint(page);
+  assert.equal(await doorButton.innerText(),'合上玻璃门');
+  assert.notEqual((await checkFrame(page)).hash,closedFrame.hash,'Door did not change in the three-dimensional view');
+  assert.notEqual(await page.locator('#plan').evaluate(c=>c.toDataURL()),closedPlan,'Plan door did not open');
+  await doorButton.click(); await nextPaint(page);
+  assert.equal((await checkFrame(page)).hash,closedFrame.hash,'Door failed to return to photographed pose');
   await checkWalking(page);
   const [download]=await Promise.all([
     page.waitForEvent('download',{timeout:90000}), page.evaluate(()=>window.exportDormModel()),
@@ -242,6 +254,15 @@ try {
     assert(gltf.nodes.some(n=>n.name===name && Number.isInteger(n.mesh)), 'Missing architectural detail: '+name);
   }
   assert(gltf.nodes.some(n=>n.name==='Slotted aluminium curtain track' && n.children?.length));
+  assert(gltf.nodes.some(n=>n.name==='Fixed balcony screen window' && n.children?.length));
+  assert(gltf.nodes.some(n=>n.name==='Angled bathroom vent blades' && Number.isInteger(n.mesh)));
+  for (const name of ['Upper balcony flyscreen mesh','Central balcony flyscreen mesh','Lower fixed balcony pane',
+    'Grey-legged stool supporting wrapped carton','Large cream wash tub with turned lip',
+    'Perforated steel tea infuser in screw lid','White toothbrush laid across smoky cup','Corrugated silver hose to floor']) {
+    assert(gltf.nodes.some(n=>n.name===name && (Number.isInteger(n.mesh) || n.children?.length)), 'Missing balcony fixture: '+name);
+  }
+  const curtain=gltf.nodes.find(n=>n.name==='Balcony door curtain');
+  assert(curtain && gltf.meshes[curtain.mesh].primitives[0].targets?.length, 'Missing expanding balcony curtain');
   const corridorNodes=['Dark horizontal corridor window','Room plate below corridor window','Curved corridor door lever']
     .map(name=>gltf.nodes.find(n=>n.name===name));
   const position=n=>n.matrix ? n.matrix.slice(12,15) : n.translation;

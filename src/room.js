@@ -130,7 +130,7 @@ const mat = {
   binding: finish(0xc9bd96, 0.66),
   vent: finish(0x525951),
   curtain: new THREE.MeshStandardMaterial({
-    color: 0xbbbec0, roughness: 0.52, metalness: 0.11,
+    color: 0xd7d3bd, roughness: 0.88, metalness: 0.0,
     side: THREE.DoubleSide, vertexColors: true,
   }),
   diffuser: new THREE.MeshStandardMaterial({
@@ -140,7 +140,7 @@ const mat = {
 addSurfaceGrain(mat.plaster, 'plaster', 9, 6, .21);
 addSurfaceGrain(mat.tile, 'porcelain', 1, 1, .11);
 addSurfaceGrain(mat.steel, 'brushed', 1.5, 2, .17);
-addSurfaceGrain(mat.curtain, 'brocade', 4, 9, .26);
+addSurfaceGrain(mat.curtain, 'woven', 5, 12, .15);
 
 function box(parent, material, width, height, depth, x, y, z) {
   const mesh = new THREE.Mesh(unitBox, material);
@@ -235,7 +235,7 @@ function makeDoor(backWall) {
   }
   box(backWall,mat.shadow,w,.010,.022,x,h-.005,BACK-.043);
   box(backWall, mat.door, w - 0.012, h - 0.016, 0.033, x, h / 2 - 0.002, BACK - 0.024);
-  box(backWall, mat.steel, 0.032, 0.122, 0.009, left + 0.111, 0.961, BACK - 0.001);
+  box(backWall, mat.steel, 0.032, 0.122, 0.009, left + 0.111, 0.961, BACK - 0.003);
   box(backWall, mat.steel, 0.016, 0.019, 0.042, left + 0.111, 0.981, BACK + 0.021);
   box(backWall, mat.steel, 0.083, 0.015, 0.017, left + 0.145, 0.981, BACK + 0.04);
   for (const y of [0.27, 1.02, 1.78]) {
@@ -316,81 +316,191 @@ function makeAirConditioner(wall) {
   wallPlate(wall,-.61,1.095,FRONT-.006,Math.PI,false);
 }
 
-function makeWindowCurtain(wall, h) {
-  const rod = cylinder(wall, mat.steel, 0.012, 1.25, 0.115, h + 0.103, FRONT - 0.093);
-  rod.rotation.z = Math.PI / 2;
-  // The fabric is drawn toward +X, on the left when looking out from the room.
-  const n = 68, rows = 20;
-  const positions = [], colors = [], uv = [], indices = [];
-  for (let j = 0; j <= rows; j++) {
-    const v = j / rows;
-    for (let i = 0; i <= n; i++) {
-      const u = i / n;
-      const phase = Math.PI * 2 * (u * 6.5 + 0.12 * Math.sin(4 * v + 2.5 * u));
-      const fold = Math.cos(phase);
-      const spread = 0.26 + 0.13 * v;
-      const x = 0.373 - 0.066 * v + spread * u;
-      const bottom = 0.2 + 0.021 * Math.sin(u * 12) + 0.014 * fold;
-      const y = THREE.MathUtils.lerp(h + 0.091 - 0.011 * fold, bottom, v);
-      const z = FRONT - 0.1 - (0.028 + 0.013 * v) * fold - 0.014 * Math.sin(v * 5.5 + u);
-      positions.push(x, y, z);
-      uv.push(u,1-v);
-      const tone = 0.91 + 0.076 * fold;
-      colors.push(tone, tone, tone);
-      if (j < rows && i < n) {
-        const a = j * (n + 1) + i;
-        indices.push(a, a + n + 1, a + 1, a + 1, a + n + 1, a + n + 2);
+function makeWindowCurtain(wall, height, windowRight) {
+  const trackStart = -.44, trackEnd = windowRight;
+  box(wall, mat.ivory, trackEnd - trackStart, .018, .023,
+    (trackStart + trackEnd) / 2, height + .026, FRONT - .060);
+
+  // One piece of cloth travels along the track. Its open and closed shapes
+  // have the same seams and folds, so the doorway can be cleared continuously.
+  function curtainPoint(u, v, closed, fixed) {
+    const spread = fixed ? windowRight - .493
+      : THREE.MathUtils.lerp(.135 + .057 * v, .863 + .022 * v, closed);
+    const right = fixed ? windowRight - .009 : THREE.MathUtils.lerp(.640, .447, closed);
+    const waves = fixed ? 4.8 : 5.25;
+    const phase = Math.PI * 2 * (u * waves + .070 * Math.sin(3.4 * v + 3 * u));
+    const fold = Math.cos(phase);
+    const x = right - spread * (1 - u);
+    const head = height + .001 - .082 * (.5 + .5 * Math.sin(phase)) ** 2;
+    const hem = .097 + .023 * Math.sin(15.7 * u + .5) + .020 * fold;
+    const y = THREE.MathUtils.lerp(head, hem, v);
+    const depth = fixed ? .019 : THREE.MathUtils.lerp(.020, .036, closed);
+    const z = FRONT - (fixed ? .062 : .130) - depth * (1 + .22 * v) * fold
+      - .008 * Math.sin(5.1 * v + 2.3 * u);
+    return [x, y, z];
+  }
+  function panel(fixed) {
+    const columns = 96, rows = 23;
+    const positions = [], spreadPositions = [], colors = [], uv = [], indices = [];
+    for (let j = 0; j <= rows; ++j) {
+      const v = j / rows;
+      for (let i = 0; i <= columns; ++i) {
+        const u = i / columns;
+        positions.push(...curtainPoint(u, v, 0, fixed));
+        if (!fixed) spreadPositions.push(...curtainPoint(u, v, 1, false));
+        uv.push(u, 1-v);
+        const shade = .91 + .055 * Math.cos(Math.PI * 2 * u * (fixed ? 4.8 : 5.25));
+        colors.push(shade, shade, shade);
+        if (j < rows && i < columns) {
+          const a = j * (columns + 1) + i;
+          indices.push(a,a+columns+1,a+1,a+1,a+columns+1,a+columns+2);
+        }
       }
     }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+    geo.setIndex(indices);
+    geo.computeVertexNormals();
+    if (!fixed) {
+      const spread = new THREE.BufferGeometry();
+      spread.setIndex(indices);
+      spread.setAttribute('position', new THREE.Float32BufferAttribute(spreadPositions, 3));
+      spread.computeVertexNormals();
+      geo.morphAttributes.position = [spread.attributes.position];
+      geo.morphAttributes.normal = [spread.attributes.normal];
+    }
+    const cloth = new THREE.Mesh(geo, mat.curtain);
+    cloth.name = fixed ? 'Pale curtain behind the fixed window' : 'Balcony door curtain';
+    cloth.receiveShadow = true;
+    wall.add(cloth);
   }
-  const cloth = new THREE.BufferGeometry();
-  cloth.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-  cloth.setAttribute('uv', new THREE.Float32BufferAttribute(uv,2));
-  cloth.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
-  cloth.setIndex(indices);
-  cloth.computeVertexNormals();
-  wall.add(new THREE.Mesh(cloth, mat.curtain));
-  const runners = new THREE.InstancedMesh(new THREE.TorusGeometry(.017,.0025,6,14),mat.steel,10);
-  const ring = new THREE.Object3D(); ring.rotation.y=Math.PI/2;
-  for(let i=0;i<runners.count;i++) {
-    ring.position.set(.375+i*.028,h+.102,FRONT-.094);
-    ring.updateMatrix(); runners.setMatrixAt(i,ring.matrix);
+  panel(false);
+  panel(true);
+}
+
+function makeFixedBalconyWindow(wall, left, right, height, frame, rubber) {
+  const screen = new THREE.Group();
+  screen.name = 'Fixed balcony screen window';
+  wall.add(screen);
+  const cx = (left + right) / 2, width = right - left, jamb = .036;
+  const outerZ = FRONT + .048;
+  for (const x of [left + jamb/2, right - jamb/2]) {
+    box(screen,frame,jamb,height,.063,x,height/2,outerZ);
   }
-  wall.add(runners);
+  const clear = width - 2 * jamb;
+  const lowerRail = .73, upperRail = 1.54;
+  for (const [y,h] of [[.034,.068],[lowerRail,.068],[upperRail,.029],[height-.025,.050]]) {
+    box(screen,frame,clear,h,.058,cx,y,outerZ);
+  }
+  const grain = new Uint8Array(64*64*4);
+  for (let y = 0; y < 64; ++y) for (let x = 0; x < 64; ++x) {
+    const offset = 4*(y*64+x), column=x%8, row=y%8;
+    const vertical = column < 2, horizontal = row < 2;
+    const tint = vertical ? 185 : 161;
+    grain.set([tint,tint,tint,vertical && horizontal ? 245 : vertical || horizontal ? 207 : 0],offset);
+  }
+  const weave = new THREE.DataTexture(grain,64,64);
+  weave.name = 'Woven insect-screen wires';
+  weave.colorSpace = THREE.SRGBColorSpace;
+  weave.wrapS = weave.wrapT = THREE.RepeatWrapping;
+  weave.generateMipmaps = true;
+  weave.minFilter = THREE.LinearMipmapLinearFilter;
+  weave.magFilter = THREE.LinearFilter;
+  weave.needsUpdate = true;
+  const wire = new THREE.MeshStandardMaterial({color:0x676a64,map:weave,transparent:true,
+    opacity:.82,depthWrite:false,roughness:.95,side:THREE.DoubleSide});
+  wire.name = 'Balcony insect screen';
+  for (const [bottom,top,label] of [[.068,lowerRail-.034,'Lower fixed balcony pane'],
+    [lowerRail+.034,upperRail-.0145,'Central balcony flyscreen'],[upperRail+.0145,height-.050,'Upper balcony flyscreen']]) {
+    const h = top-bottom, cy=(bottom+top)/2;
+    const glass = box(screen,mat.glass,clear,h,.005,cx,cy,outerZ-.014);
+    glass.receiveShadow = false;
+    glass.name = label;
+    for (const sx of [-1,1]) {
+      box(screen,rubber,.009,h,.013,cx+sx*(clear-.009)/2,cy,outerZ+.011);
+    }
+    for (const sy of [-1,1]) {
+      box(screen,rubber,clear-.018,.009,.013,cx,cy+sy*(h-.009)/2,outerZ+.011);
+    }
+    if (bottom < lowerRail) continue;
+    const geometry = new THREE.PlaneGeometry(clear-.013,h-.013);
+    const uv = geometry.attributes.uv;
+    for (let i=0; i<uv.count; ++i) uv.setXY(i,uv.getX(i)*clear*22,uv.getY(i)*h*22);
+    const mesh = new THREE.Mesh(geometry,wire);
+    mesh.name = label+' mesh'; mesh.position.set(cx,cy,outerZ+.012);
+    screen.add(mesh);
+  }
 }
 
 function makeBalconyDoor(frontWall) {
-  const w = 0.88, h = 2.13, post = 0.042;
-  const outside = WIDTH / 2 + 0.055;
-  const opening = w / 2 + post;
-  for (const side of [-1, 1]) {
-    const x = side * (outside + opening) / 2;
-    box(frontWall, mat.plaster, outside - opening, HEIGHT, 0.068, x, HEIGHT / 2, FRONT + 0.034);
-    box(frontWall, mat.stone, outside - opening, 0.065, 0.018, x, 0.0325, FRONT - 0.009);
-    box(frontWall, mat.darkAluminum, post, h, 0.065, side * (w + post) / 2, h / 2, FRONT + 0.022);
+  const w=.88, h=2.13, post=.042;
+  const outside = WIDTH/2+.055, opening=w/2+post;
+  const windowRight=opening+.724;
+  const frame=finish(0x535955,.49,.34),rubber=finish(0x262b28,.76);
+  const black=finish(0x272a28,.44,.36),pin=finish(0x686c66,.35,.48);
+  for (const [lo,hi] of [[-outside,-opening],[windowRight,outside]]) {
+    box(frontWall,mat.plaster,hi-lo,HEIGHT,.068,(lo+hi)/2,HEIGHT/2,FRONT+.034);
+    box(frontWall,mat.stone,hi-lo,.065,.018,(lo+hi)/2,.0325,FRONT-.009);
   }
-  box(frontWall, mat.plaster, opening * 2, HEIGHT - h - post, 0.068,
-    0, (HEIGHT + h + post) / 2, FRONT + 0.034);
-  box(frontWall, mat.darkAluminum, opening * 2, post, 0.065, 0, h + post / 2, FRONT + 0.022);
-  box(frontWall, mat.darkAluminum, w, 0.02, 0.094, 0, 0.01, FRONT + 0.027);
+  const span = windowRight + opening, cx = (windowRight - opening)/2;
+  box(frontWall,mat.plaster,span,HEIGHT-h-post,.068,cx,(HEIGHT+h+post)/2,FRONT+.034);
+  box(frontWall,frame,span,post,.075,cx,h+post/2,FRONT+.031);
+  for (const side of [-1,1]) {
+    box(frontWall,frame,post,h,.071,side*(w+post)/2,h/2,FRONT+.028);
+  }
+  box(frontWall,frame,w,.021,.093,0,.0105,FRONT+.026);
+
   const leaf = new THREE.Group();
   leaf.name = 'Outward-open glass balcony door';
-  leaf.position.set(-w / 2 + 0.003, 0.022, FRONT + 0.052);
-  leaf.rotation.y = -Math.PI * 0.34;
+  leaf.position.set(-w/2+.003,.022,FRONT+.052);
+  leaf.rotation.y = -Math.PI*.34;
   frontWall.add(leaf);
-  const width = w - 0.011, height = h - 0.029, stile = 0.036;
-  for (const x of [stile / 2, width - stile / 2]) {
-    box(leaf, mat.darkAluminum, stile, height, 0.035, x, height / 2, 0);
+  const width=w-.011,height=h-.029,stile=.069;
+  for (const x of [stile/2,width-stile/2]) {
+    box(leaf,frame,stile,height,.039,x,height/2,0);
   }
-  for (const y of [stile / 2, height - stile / 2]) {
-    box(leaf, mat.darkAluminum, width - 2 * stile, stile, 0.035, width / 2, y, 0);
+  for (const [y,rail] of [[.047,.094],[height-.033,.066]]) {
+    box(leaf,frame,width-2*stile,rail,.039,width/2,y,0);
   }
-  const pane = box(leaf, mat.glass, width - 2 * stile, height - 2 * stile, 0.006, width / 2, height / 2, 0);
-  pane.receiveShadow = false;
-  const handleX = width - stile / 2;
-  box(leaf, mat.darkAluminum, 0.021, 0.092, 0.018, handleX, 0.969, -0.023);
-  box(leaf, mat.darkAluminum, 0.071, 0.016, 0.033, handleX - 0.027, 0.989, -0.041);
-  makeWindowCurtain(frontWall, h);
+  const clearW=width-2*stile,clearH=height-.160,cy=.094+clearH/2;
+  for (const x of [stile+.005,width-stile-.005]) {
+    box(leaf,rubber,.010,clearH,.020,x,cy,0);
+  }
+  for (const y of [.099,height-.071]) {
+    box(leaf,rubber,clearW-.020,.010,.020,width/2,y,0);
+  }
+  const pane=box(leaf,mat.glass,clearW-.016,clearH-.016,.006,width/2,cy,0);
+  pane.name = 'Full-height balcony door glass';
+  pane.receiveShadow=false;
+
+  for (const y of [.20,1.04,1.90]) {
+    const axis = -.004;
+    for (const [dy,length] of [[-.026,.045],[.021,.041]]) {
+      cylinder(leaf,black,.009,length,axis,y+dy,.023);
+    }
+    for (const dy of [-.049,.045]) cylinder(leaf,pin,.0095,.004,axis,y+dy,.023);
+    box(leaf,frame,.033,.045,.006,.013,y+.020,.020);
+  }
+  const latchX=width-.037;
+  for (const side of [-1,1]) {
+    box(leaf,black,.030,.119,.011,latchX,.841,side*.025);
+    for (const y of [.796,.888]) {
+      const screw=cylinder(leaf,pin,.0033,.002,latchX,y,side*.032);
+      screw.rotation.x=Math.PI/2;
+    }
+    const axis = cylinder(leaf,black,.015,.034,latchX,.855,side*.045);
+    axis.rotation.x = Math.PI/2;
+    const points=[[latchX,.855,.046],[latchX-.003,.855,.061],[latchX-.019,.857,.070],
+      [latchX-.077,.864,.068],[latchX-.097,.863,.060]];
+    const curve=new THREE.CatmullRomCurve3(points.map(([x,y,z])=>new THREE.Vector3(x,y,z*side)));
+    const handle=new THREE.Mesh(new THREE.TubeGeometry(curve,18,.0085,9),black);
+    handle.name = side===1?'Exterior black balcony lever':'Interior black balcony lever';
+    leaf.add(handle);
+  }
+  makeFixedBalconyWindow(frontWall,opening,windowRight,h,frame,rubber);
+  makeWindowCurtain(frontWall,h,windowRight);
   makeAirConditioner(frontWall);
 }
 

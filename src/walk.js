@@ -21,7 +21,8 @@ const obstacles = [
   [-0.61,0.41,-2.71,-2.31], [-0.71,-0.39,-2.21,-1.99], // Clothes rack and tote
   [-1.56,-0.40,1.60,1.69], [0.40,1.56,1.60,1.69], // Balcony door jambs
   [-0.50,-0.42,1.62,bathroomDoor.start], [-0.50,-0.42,bathroomDoor.end,3.72], // Bathroom doorway
-  [1.01,1.56,1.90,3.59], [0.54,1.00,1.74,2.20], // Counter and laundry tub
+  [1.01,1.56,1.90,3.59], [0.57,1.01,1.75,2.18], // Counter and stool supporting the large laundry tub
+  [0.36,0.54,1.83,2.17], [0.95,1.01,2.20,2.53], // Open carton and floor basin projecting beyond the stone
   [-1.25,-0.77,1.80,2.54], // Squat toilet and cistern
 ];
 const doorLeaves = [
