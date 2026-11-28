@@ -16,7 +16,7 @@ const plates = [
   {view:'right', name:'右侧书桌', file:'study-right.webp', zoom:3},
   {view:'bed-end', name:'黑帘床尾', file:'study-bed-end.webp', zoom:0},
   {view:'balcony', name:'阳台洗漱区', file:'study-balcony.webp', zoom:0},
-  {view:'balcony-return', name:'阳台回望', file:'study-balcony-return.webp', zoom:0, size:[900,756]},
+  {view:'balcony-return', name:'阳台回望', file:'study-balcony-return.webp', zoom:0, size:[1008,756]},
   {view:'entrance', name:'走廊侧入口', file:'study-entrance.webp', zoom:0, size:[1008,756]},
 ];
 const plateWidth=1152, plateHeight=632;
@@ -226,6 +226,7 @@ try {
   }
   await selectView(page,'阳台回望');
   const doorButton=page.locator('#door-toggle');
+  assert.equal(await page.locator('#mode-name').textContent(),'阳台视角');
   const closedFrame=await checkFrame(page);
   const closedPlan=await page.locator('#plan').evaluate(c=>c.toDataURL());
   assert.equal(await doorButton.innerText(),'打开玻璃门');
@@ -258,7 +259,8 @@ try {
   assert(gltf.nodes.some(n=>n.name==='Angled bathroom vent blades' && Number.isInteger(n.mesh)));
   for (const name of ['Upper balcony flyscreen mesh','Central balcony flyscreen mesh','Lower fixed balcony pane',
     'Grey-legged stool supporting wrapped carton','Large cream wash tub with turned lip',
-    'Perforated steel tea infuser in screw lid','White toothbrush laid across smoky cup','Corrugated silver hose to floor']) {
+    'Perforated steel tea infuser in screw lid','White toothbrush laid across smoky cup','Corrugated silver hose to floor',
+    'Slim mint bottle with rounded cap','Translucent pale green dome cap']) {
     assert(gltf.nodes.some(n=>n.name===name && (Number.isInteger(n.mesh) || n.children?.length)), 'Missing balcony fixture: '+name);
   }
   const curtain=gltf.nodes.find(n=>n.name==='Balcony door curtain');

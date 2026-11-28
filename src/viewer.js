@@ -35,11 +35,11 @@ const views = [
   { id: 'right', name: '右侧书桌', eye: [-0.18, 1.22, -1.45], look: [1.23, 1.12, -1.41], fov: 73, minHorizontalFov: 52, inside: true },
   { id: 'bed-end', name: '黑帘床尾', eye: [0.27, 1.43, -2.05], look: [-0.97, 0.78, -0.53], fov: 61, minHorizontalFov: 52, inside: true },
   { id: 'glass', name: '面向阳台', eye: [0.02, 1.54, -1.37], look: [0, 1.34, 1.68], fov: 73, inside: true },
-  { id: 'balcony', name: '阳台洗漱区', eye: [.21, 1.51, 2.12], look: [1.04, 1.07, 3.04], fov: 82, inside: true },
-  { id: 'balcony-return', name: '阳台回望', eye: [.245, 1.35, 3.15], look: [.31, 1.05, 1.63], fov: 76, minHorizontalFov: 65, inside: true },
-  { id: 'vanity', name: '洗手台近看', eye: [-.25, 1.47, 2.84], look: [1.32, .90, 2.83], fov: 54, minHorizontalFov: 55, inside: true },
+  { id: 'balcony', location: '阳台视角', name: '阳台洗漱区', eye: [.21, 1.51, 2.12], look: [1.04, 1.07, 3.04], fov: 82, inside: true },
+  { id: 'balcony-return', location: '阳台视角', name: '阳台回望', eye: [.23, 1.29, 3.19], look: [.31, 1.065, 1.63], fov: 82, minHorizontalFov: 65, inside: true },
+  { id: 'vanity', location: '阳台视角', name: '洗手台近看', eye: [.29, 1.34, 2.89], look: [1.32, .88, 2.91], fov: 49, minHorizontalFov: 63, inside: true },
   { id: 'bath', name: '卫生间', eye: [0.09, 1.55, 3.09], look: [-1.08, 1.24, 3.40], fov: 81, inside: true },
-  { id: 'entrance', name: '走廊侧入口', eye: [.02, 1.35, -4.69], look: [.13, 1.16, -3.18], fov: 73, minHorizontalFov: 73, exterior: true },
+  { id: 'entrance', location: '走廊视角', name: '走廊侧入口', eye: [.02, 1.35, -4.69], look: [.13, 1.16, -3.18], fov: 73, minHorizontalFov: 73, exterior: true },
   { id: 'plan', name: '俯看布局', eye: [0, 10.9, 0.46], look: [0, 0.2, 0.45], fov: 39 }
 ];
 const fieldNotes = {
@@ -50,9 +50,9 @@ const fieldNotes = {
   left: '两扇柜门敞开，粉毛巾搭在左门衣架上。柜内的白色层架隔出上下两层，显示器底座下垫着绿白包装。',
   right: '右桌靠着蓝帘床。大小两台风扇并排立在搁板左端。合盖笔记本后露出粉色鼠标，透明水瓶和眼镜分居桌面两侧。',
   'bed-end': '黑布的横折痕延伸到床侧，下缘盖住一部分木板。灰纱一侧松、一侧紧，浅色包边一直绕到床脚。',
-  glass: '玻璃门设在两床之间，打开的门扇伸入阳台。',
+  glass: '从两床之间望向阳台，玻璃门向外打开，门后的浅色帘可以收拢。',
   balcony: '面朝栏杆，左手的长镜沿黑石台面延伸。两根吊杆支撑晾衣杆，靠窗还有一条独立的帘轨。',
-  'balcony-return': '从栏杆边回看，玻璃门在左，带横档的纱窗在右。白色大盆垫在凳子上的橙色箱子上，和台面里的洗手盆分开。',
+  'balcony-return': '从栏杆边回看，玻璃门在左，带横档的纱窗在右。白色洗衣盆放在橙色箱子上，箱子下面是方腿凳。',
   vanity: '镜前有两把电动牙刷，一把立在米色杯里，一把横搁在蓝灰色杯上。台面下的两个浅盆收着衣物，银色排水软管弯向地面。',
   bath: '卫生间入口靠外栏杆，门向里开，给阳台一侧留出通道。'
 };
@@ -93,6 +93,7 @@ function fallback() {
   byId('mode-name').textContent = '模型预览';
   document.querySelector('.drawing-key').hidden = true;
   byId('gesture').hidden = true;
+  byId('door-toggle').hidden = true;
   planPane.hidden = true;
 }
 let renderer;
@@ -246,7 +247,8 @@ function start(renderer) {
     const dest = pose(i);
     viewButtons.forEach((b, n) => b.setAttribute('aria-pressed', String(n === i)));
     byId('view-name').textContent = views[i].name;
-    byId('mode-name').textContent = views[i].exterior ? '走廊视角' : views[i].inside ? '室内视角' : views[i].id==='plan' ? '平面俯视' : '剖切视图';
+    const view = views[i];
+    byId('mode-name').textContent = view.location || (view.inside ? '室内视角' : view.id==='plan' ? '平面俯视' : '剖切视图');
     byId('view-note').textContent = fieldNotes[views[i].id];
     controls.maxPolarAngle = views[i].inside || views[i].exterior ? Math.PI * 0.91 : Math.PI * 0.493;
     // Flush any orbit momentum before restoring an exact camera preset.
@@ -311,7 +313,7 @@ function start(renderer) {
   function drawMarkers() {
     const visible = views[active].id==='overview' && !walk.active && !flight;
     annotationLayer.hidden=!visible;
-    document.querySelector('.drawing-key').style.visibility=visible?'visible':'hidden';
+    document.querySelector('.drawing-key').hidden=!visible;
     if (!visible) return;
     const w=canvas.clientWidth,h=canvas.clientHeight;
     for(const {anchor,button,leader,offset} of markers) {

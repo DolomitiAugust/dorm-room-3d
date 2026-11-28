@@ -328,11 +328,12 @@ function makeWindowCurtain(wall, height, windowRight) {
       : THREE.MathUtils.lerp(.135 + .057 * v, .863 + .022 * v, closed);
     const right = fixed ? windowRight - .009 : THREE.MathUtils.lerp(.640, .447, closed);
     const waves = fixed ? 4.8 : 5.25;
-    const phase = Math.PI * 2 * (u * waves + .070 * Math.sin(3.4 * v + 3 * u));
+    const phase = Math.PI * 2 * (u * waves + .11 * Math.sin(3.4 * v + 3 * u) + .055 * Math.sin(9 * u - 1.2 * v));
     const fold = Math.cos(phase);
     const x = right - spread * (1 - u);
-    const head = height + .001 - .082 * (.5 + .5 * Math.sin(phase)) ** 2;
-    const hem = .097 + .023 * Math.sin(15.7 * u + .5) + .020 * fold;
+    const sag = .5 - .5 * Math.cos(2 * Math.PI * (2.6 * u + .08 * Math.sin(6 * u)));
+    const head = height + .004 - (fixed ? .041 : .086) * sag;
+    const hem = .092 + .010 * Math.sin(10.4 * u + .5) + .004 * fold;
     const y = THREE.MathUtils.lerp(head, hem, v);
     const depth = fixed ? .019 : THREE.MathUtils.lerp(.020, .036, closed);
     const z = FRONT - (fixed ? .062 : .130) - depth * (1 + .22 * v) * fold
@@ -349,7 +350,10 @@ function makeWindowCurtain(wall, height, windowRight) {
         positions.push(...curtainPoint(u, v, 0, fixed));
         if (!fixed) spreadPositions.push(...curtainPoint(u, v, 1, false));
         uv.push(u, 1-v);
-        const shade = .91 + .055 * Math.cos(Math.PI * 2 * u * (fixed ? 4.8 : 5.25));
+        const sideSeam = !fixed && u < .046;
+        const hemBand = THREE.MathUtils.smoothstep(v, .945, .977);
+        const shade = (.91 + .055 * Math.cos(Math.PI * 2 * u * (fixed ? 4.8 : 5.25)))
+          * (1 - .32 * hemBand) * (sideSeam ? .83 : 1);
         colors.push(shade, shade, shade);
         if (j < rows && i < columns) {
           const a = j * (columns + 1) + i;

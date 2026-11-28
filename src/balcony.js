@@ -5,6 +5,7 @@ import { addSurfaceGrain } from './room.js';
 import { addBalconyLaundry } from './balcony-laundry.js';
 
 const x0 = -0.46, x1 = 1.56, z0 = 1.62, z1 = 3.72, height = 2.68;
+const vanityTop=.865, splashHeight=.240;
 const cube = new THREE.BoxGeometry(1, 1, 1);
 const v = (x,y,z) => new THREE.Vector3(x,y,z);
 const up = v(0,1,0);
@@ -17,14 +18,14 @@ const m = {
   cavity:surface('#333936',0.74), gasket:surface('#575852',0.81),
   rail:surface('#424644',0.50,0.48), slat:surface('#967c63'),
   warm:surface('#e5d69f'), cotton:surface('#ddd9c7'), greyTowel:surface('#b4b3ac'),
-  dark:surface('#494954'), green:surface('#bfceb0',0.35), indigo:surface('#515f8d'),
+  dark:surface('#494954'), green:surface('#cadbb9',.36), indigo:surface('#515f8d'),
   ice:surface('#67adbc',.44), basinInside:surface('#f1eee0',.18),
   charcoal:surface('#222426',.21), creamCup:surface('#c5bba9',.45),
   bristles:surface('#81ccc2',.7), cobalt:surface('#354781',.34),
   glass: new THREE.MeshStandardMaterial({color:'#6d7d8a',metalness:.09,roughness:.23,transparent:true,opacity:.72}),
-  paper:surface('#e2ddc9',.72), pink:surface('#b8888c',.49),
+  pink:surface('#b8888c',.49),
   wireBlue:surface('#54889d',.46,.15), enamel:surface('#e8e6dd',.47),
-  capGreen:surface('#9bcbaa',.25), tubeBlue:surface('#99aaba',.52),
+  capGreen:new THREE.MeshStandardMaterial({color:'#afd5ad',roughness:.18,transparent:true,opacity:.56,depthWrite:false}), tubeBlue:surface('#99aaba',.52),
 };
 m.basinInside.vertexColors=true;
 addSurfaceGrain(m.plaster,'plaster',7,5,.26);
@@ -87,20 +88,31 @@ function shell(p,wall,ceiling) {
   box(wall,m.concrete,x1-0.007,0.035,zc,0.014,0.092,d);
   box(ceiling,m.soffit,xc,height+0.033,zc,w+0.07,0.066,d+0.025);
   box(ceiling,m.plaster,xc,height-0.085,z1-0.09,w,0.17,0.20);
-  const mirrorWidth=1.69, mirrorHeight=0.935;
-  box(wall,m.gasket,x1-0.006,1.443,2.71,0.012,mirrorHeight+0.009,mirrorWidth+0.009);
+  const mirrorWidth=1.69, mirrorBottom=vanityTop+splashHeight-.002, mirrorTop=1.9105;
+  const mirrorHeight=mirrorTop-mirrorBottom, mirrorY=(mirrorTop+mirrorBottom)/2;
+  box(wall,m.gasket,x1-0.006,mirrorY,2.71,0.012,mirrorHeight+0.009,mirrorWidth+0.009);
   // The reflection uses only the reconstructed scene. Reduced resolution keeps
   // this single planar pass affordable on phones.
   const mirror=new Reflector(new THREE.PlaneGeometry(mirrorWidth,mirrorHeight),{
     color:0xd7dbd6,textureWidth:512,textureHeight:384,clipBias:0.002,multisample:0,
   });
+  // The page supplies the normal canvas backdrop. A mirror target needs its
+  // own daylight colour where rays leave the model through the outer railing.
+  const daylight = new THREE.Color(0xc9d8d9);
+  const reflect = mirror.onBeforeRender;
+  mirror.onBeforeRender = function(renderer, scene, ...args) {
+    const background = scene.background;
+    scene.background = background || daylight;
+    try { reflect.call(this, renderer, scene, ...args); }
+    finally { scene.background = background; }
+  };
   mirror.name='Mirror'; mirror.rotation.y=-Math.PI/2;
-  mirror.position.set(x1-0.016,1.443,2.71); wall.add(mirror);
-  mirrorSpatter(wall);
+  mirror.position.set(x1-0.016,mirrorY,2.71); wall.add(mirror);
+  mirrorSpatter(wall,mirrorBottom,mirrorTop);
   for(const z of [2.71-mirrorWidth/2,2.71+mirrorWidth/2]) {
-    box(wall,m.trim,x1-.013,1.443,z,.006,mirrorHeight,.003);
+    box(wall,m.trim,x1-.013,mirrorY,z,.006,mirrorHeight,.003);
   }
-  for(const y of [1.04,1.846]) for(const z of [1.91,3.51]){
+  for(const y of [mirrorBottom+.065,mirrorTop-.065]) for(const z of [1.91,3.51]){
     rod(wall,m.gasket,[x1-.017,y,z],[x1-.022,y,z],.009,18);
     rod(wall,m.drain,[x1-.022,y,z],[x1-.024,y,z],.006,18);
   }
@@ -178,23 +190,26 @@ function mixer(p,x,y,z) {
   rounded(tap,m.chrome,-.018,.130,0,.067,.009,.024,.004).rotation.z=.066;
 }
 
-function detergentJug(p,x,y,z) {
-  const group=labeled(p,'Handled mint detergent jug',x,y,z);
-  const shape=new THREE.Shape();
-  shape.moveTo(-.073,.015); shape.quadraticCurveTo(-.076,.001,-.06,0);
-  shape.lineTo(.063,0); shape.quadraticCurveTo(.077,0,.077,.016); shape.lineTo(.077,.146);
-  shape.quadraticCurveTo(.077,.166,.049,.185); shape.lineTo(-.011,.215);
-  shape.lineTo(-.047,.215); shape.quadraticCurveTo(-.074,.176,-.074,.15); shape.closePath();
-  const handle=new THREE.Path();
-  handle.moveTo(.028,.069); handle.quadraticCurveTo(.031,.056,.050,.063);
-  handle.quadraticCurveTo(.061,.066,.061,.078); handle.lineTo(.061,.145);
-  handle.quadraticCurveTo(.060,.171,.040,.161); handle.quadraticCurveTo(.026,.154,.026,.144);
-  handle.closePath(); shape.holes.push(handle);
-  const body=new THREE.ExtrudeGeometry(shape,{depth:.066,bevelEnabled:true,bevelSegments:3,steps:1,bevelSize:.003,bevelThickness:.005,curveSegments:10});
-  body.rotateY(-Math.PI/2); mesh(group,body,m.green,.033,0,0);
-  turn(group,m.capGreen,0,.211,-.03,[[.019,0],[.022,.002],[.023,.017],[.020,.027],[.014,.032],[0,.033]],1,1,28);
-  rounded(group,m.paper,-.039,.098,-.026,.002,.09,.046,.0009);
-  return group;
+function mintBottle(p,x,y,z) {
+  const group=labeled(p,'Slim mint bottle with rounded cap',x,y,z);
+  const body=turn(group,m.green,0,0,0,[[0,0],[.022,0],[.028,.002],[.033,.006],[.036,.012],
+    [.037,.021],[.0375,.035],[.037,.066],[.036,.097],[.0355,.131],[.037,.158],
+    [.0388,.178],[.039,.189],[.0384,.199],[.0364,.209],[.0331,.218],[.0285,.227],
+    [.024,.234],[.021,.24],[.020,.245],[.020,.249],[.018,.251],[0,.251]],.90,1.03,40);
+  // A shallow twist follows the moulded flank from the foot to the shoulder.
+  const pos=body.geometry.attributes.position;
+  for(let i=0;i<pos.count;i++){
+    const h=pos.getY(i)/.251, a=Math.atan2(pos.getX(i),pos.getZ(i));
+    const ripple=Math.pow(Math.sin(Math.PI*h),2)*Math.cos(a*2+h*4.1);
+    pos.setX(i,pos.getX(i)*(1+.055*ripple));
+    pos.setZ(i,pos.getZ(i)*(1-.038*ripple));
+  }
+  body.geometry.computeVertexNormals();
+  turn(group,m.green,0,.247,0,[[.018,0],[.020,.001],[.020,.005],[.018,.007],
+    [.012,.008],[.012,.015],[.010,.018],[0,.018]],1,1,32);
+  const cap=turn(group,m.capGreen,0,.252,0,[[.019,0],[.0205,.002],[.021,.008],
+    [.0208,.015],[.019,.023],[.016,.029],[.011,.0335],[.006,.036],[0,.037]],1,1,44);
+  cap.name='Translucent pale green dome cap';
 }
 
 function squeezeTube(p,x,y,z,body,band,h) {
@@ -251,10 +266,10 @@ function splashMarks(parent,name,material,spots,rings,project,uvAt) {
   marks.renderOrder=2; return marks;
 }
 
-function mirrorSpatter(wall) {
+function mirrorSpatter(wall,bottom,top) {
   const random=seededNoise(1741), spots=[];
   for(let i=0;i<330;i++) {
-    const z=1.9+1.64*Math.pow(random(),.55), y=1.001+.88*Math.pow(random(),1.5);
+    const z=1.9+1.64*Math.pow(random(),.55), y=bottom+.012+(top-bottom-.04)*Math.pow(random(),1.5);
     const r=.0009+.0031*Math.pow(random(),3);
     spots.push([z,y,r,r*(1+random()*.65),random()*7,.42+.56*random()]);
   }
@@ -382,7 +397,7 @@ function vanityItems(p,top) {
   curvedTube(cup,m.creamCup,[[-.023,.079,-.017],[-.041,.077,-.029],[-.042,.039,-.03],[-.034,.021,-.023],[-.02,.024,-.016]],.004,21);
   electricBrush(cup,0,.01,0,false);
 
-  const jug=detergentJug(p,1.435,top,2.586); jug.rotation.y=.98;
+  mintBottle(p,1.435,top,2.586);
   squeezeTube(p,1.251,top,2.598,m.enamel,m.ice,.143);
   squeezeTube(p,1.45,top,2.71,m.pink,m.enamel,.131);
   squeezeTube(p,1.317,top,2.765,m.enamel,m.tubeBlue,.139);
@@ -400,7 +415,7 @@ function vanityItems(p,top) {
 }
 
 function washstand(p) {
-  const cx=1.283, cz=2.745, top=0.865, basinX=1.265, basinZ=3.115;
+  const cx=1.283, cz=2.745, top=vanityTop, basinX=1.265, basinZ=3.115;
   const slabShape=new THREE.Shape();
   slabShape.moveTo(-0.842,-0.271); slabShape.lineTo(0.842,-0.271);
   slabShape.lineTo(0.842,0.271); slabShape.lineTo(-0.842,0.271); slabShape.closePath();
@@ -411,7 +426,7 @@ function washstand(p) {
   geo.applyMatrix4(new THREE.Matrix4().makeBasis(v(0,0,1),v(1,0,0),v(0,1,0)));
   mesh(p,geo,m.granite,cx,top-0.036,cz);
   box(p,m.granite,1.029,top-0.089,cz,0.029,0.167,1.681);
-  box(p,m.granite,1.539,top+0.056,cz,0.024,0.124,1.682);
+  box(p,m.granite,1.539,top+(splashHeight-.006)/2,cz,.024,splashHeight+.006,1.682).name='Black stone backsplash';
   for(const z of [cz-0.824,cz+0.824]){
     box(p,m.granite,cx,top-0.087,z,0.535,0.167,0.031);
     rod(p,m.chrome,[1.47,top-0.075,z],[1.50,top-0.28,z],0.010);
