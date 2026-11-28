@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import { addSurfaceGrain } from './room.js';
 
@@ -20,6 +21,8 @@ const m = {
   crate:surface('#bea477'), terracotta:surface('#a28d7d'), blush:surface('#c2939f'),
   basinInside:surface('#f1eee0',.18), bottleCap:surface('#dce4d5',.40),
   paper:surface('#e2ddc9',.72), pink:surface('#b8888c',.49),
+  wireBlue:surface('#54889d',.46,.15), enamel:surface('#e8e6dd',.47),
+  capGreen:surface('#9bcbaa',.25), tubeBlue:surface('#99aaba',.52),
 };
 m.basinInside.vertexColors=true;
 addSurfaceGrain(m.plaster,'plaster',7,5,.26);
@@ -62,6 +65,13 @@ function curvedTube(p,mat,coords,r,segments=14) {
   return mesh(p,new THREE.TubeGeometry(path,segments,r,7,false),mat);
 }
 
+function rounded(p,mat,x,y,z,w,h,d,r) {
+  return mesh(p,new RoundedBoxGeometry(w,h,d,2,r),mat,x,y,z);
+}
+function labeled(p,name,x=0,y=0,z=0) {
+  const group=new THREE.Group(); group.name=name; group.position.set(x,y,z); p.add(group); return group;
+}
+
 function shell(p,wall,ceiling) {
   const w=x1-x0,d=z1-z0,xc=(x0+x1)/2,zc=(z0+z1)/2;
   box(p,m.mortar,xc,-0.076,zc,w+0.045,0.102,d);
@@ -86,6 +96,10 @@ function shell(p,wall,ceiling) {
   mirror.position.set(x1-0.016,1.443,2.71); wall.add(mirror);
   for(const z of [2.71-mirrorWidth/2,2.71+mirrorWidth/2]) {
     box(wall,m.trim,x1-.013,1.443,z,.006,mirrorHeight,.003);
+  }
+  for(const y of [1.04,1.846]) for(const z of [1.91,3.51]){
+    rod(wall,m.gasket,[x1-.017,y,z],[x1-.022,y,z],.009,18);
+    rod(wall,m.drain,[x1-.022,y,z],[x1-.024,y,z],.006,18);
   }
 }
 
@@ -134,7 +148,7 @@ function ceramicBowl(p, x, y, z) {
   geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
   geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
   geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); geo.setIndex(indices); geo.computeVertexNormals();
-  mesh(p,geo,m.basinInside,x,y,z);
+  mesh(p,geo,m.basinInside,x,y,z).name='Undermount oval washbasin';
   const overflow=mesh(p,new THREE.SphereGeometry(1,16,9),m.cavity,x+sx*center+.006,y-.031,z);
   overflow.scale.set(.0055,.014,.021);
   turn(p,m.drain,x,y-.136,z,[[.015,0],[.019,.001],[.021,.003],[.020,.005],[.015,.005]],1,1,36);
@@ -142,6 +156,57 @@ function ceramicBowl(p, x, y, z) {
   for (const offset of [-.006,.006]) {
     rod(p,m.drain,[x-.012,y-.132,z+offset],[x+.012,y-.132,z+offset],.0014,6);
   }
+}
+
+function mixer(p,x,y,z) {
+  const tap=labeled(p,'Single-lever basin mixer',x,y,z);
+  turn(tap,m.chrome,0,0,0,[[.026,0],[.027,.004],[.026,.008],[.019,.012],[.018,.115],[.016,.122],[0,.122]],1,1,32);
+  const spout=rounded(tap,m.chrome,-.049,.094,0,.115,.024,.037,.006);
+  spout.rotation.z=.095;
+  rod(tap,m.gasket,[-.097,.083,0],[-.097,.077,0],.010,16);
+  rod(tap,m.drain,[-.097,.077,0],[-.097,.075,0],.0075,16);
+  rod(tap,m.chrome,[0,.116,0],[0,.128,0],.012,22);
+  rounded(tap,m.chrome,-.018,.130,0,.067,.009,.024,.004).rotation.z=.066;
+}
+
+function detergentJug(p,x,y,z) {
+  const group=labeled(p,'Handled mint detergent jug',x,y,z);
+  const shape=new THREE.Shape();
+  shape.moveTo(-.073,.015); shape.quadraticCurveTo(-.076,.001,-.06,0);
+  shape.lineTo(.063,0); shape.quadraticCurveTo(.077,0,.077,.016); shape.lineTo(.077,.146);
+  shape.quadraticCurveTo(.077,.166,.049,.185); shape.lineTo(-.011,.215);
+  shape.lineTo(-.047,.215); shape.quadraticCurveTo(-.074,.176,-.074,.15); shape.closePath();
+  const handle=new THREE.Path();
+  handle.moveTo(.028,.069); handle.quadraticCurveTo(.031,.056,.050,.063);
+  handle.quadraticCurveTo(.061,.066,.061,.078); handle.lineTo(.061,.145);
+  handle.quadraticCurveTo(.060,.171,.040,.161); handle.quadraticCurveTo(.026,.154,.026,.144);
+  handle.closePath(); shape.holes.push(handle);
+  const body=new THREE.ExtrudeGeometry(shape,{depth:.066,bevelEnabled:true,bevelSegments:3,steps:1,bevelSize:.003,bevelThickness:.005,curveSegments:10});
+  body.rotateY(-Math.PI/2); mesh(group,body,m.green,.033,0,0);
+  turn(group,m.capGreen,0,.211,-.03,[[.019,0],[.022,.002],[.023,.017],[.020,.027],[.014,.032],[0,.033]],1,1,28);
+  rounded(group,m.paper,-.039,.098,-.026,.002,.09,.046,.0009);
+}
+
+function squeezeTube(p,x,y,z,body,band,h) {
+  turn(p,m.enamel,x,y,z,[[.014,0],[.014,.012],[.013,.017]],1,1,20);
+  turn(p,body,x,y,z,[[.012,.013],[.017,.021],[.021,h*.5],[.024,h-.006],[.024,h-.002],[0,h]],.57,1,26);
+  rounded(p,band,x-.0115,y+h*.48,z,.002,.027,.023,.0008);
+  box(p,body,x,y+h,z,.013,.003,.049);
+}
+
+function wipingCloth(p,x,y,z) {
+  const positions=[],uv=[],indices=[],cols=21,rows=10;
+  for(let row=0; row<=rows; row++) for(let col=0; col<=cols; col++){
+    const u=col/cols,t=row/rows;
+    const fold=Math.sin(u*15+t*2.8);
+    positions.push((u-.5)*.128+.012*Math.sin(t*5),.006+.012*(1+fold)*Math.sin(Math.PI*t)+.003*t,(t-.5)*.068+.011*Math.sin(u*8));
+    uv.push(u,t);
+    if(col<cols && row<rows){const i=row*(cols+1)+col; indices.push(i,i+cols+1,i+1,i+1,i+cols+1,i+cols+2);}
+  }
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3)); geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+  geo.setIndex(indices); geo.computeVertexNormals();
+  mesh(p,geo,m.cotton,x,y,z).name='Counter wiping cloth';
 }
 
 function washstand(p) {
@@ -161,25 +226,16 @@ function washstand(p) {
     box(p,m.granite,cx,top-0.087,z,0.535,0.167,0.031);
     rod(p,m.chrome,[1.47,top-0.075,z],[1.50,top-0.28,z],0.010);
   }
-  ceramicBowl(p,basinX,top,basinZ);
-  turn(p,m.chrome,1.468,top,basinZ,[[.027,0],[.027,.005],[.023,.008],[.020,.008]],1,1,36);
-  rod(p,m.chrome,[1.468,top,basinZ],[1.468,top+0.137,basinZ],0.019);
-  curvedTube(p,m.chrome,[[1.468,top+0.125,basinZ],[1.441,top+0.152,basinZ],[1.390,top+0.146,basinZ],[1.361,top+0.124,basinZ]],0.013);
-  box(p,m.chrome,1.455,top+0.164,basinZ,0.061,0.012,0.021);
-  rod(p,m.gasket,[1.361,top+.127,basinZ],[1.361,top+.119,basinZ],.010,16);
-  curvedTube(p,m.pipe,[[basinX,top-0.141,basinZ],[basinX,0.51,basinZ],[1.313,0.45,basinZ],[1.39,0.49,basinZ],[1.411,0.55,basinZ],[1.55,0.55,basinZ]],0.021);
-  // Anonymous bottle silhouettes and cups, without labels.
-  turn(p,m.green,1.41,top,2.34,[[0,0],[0.058,0],[0.060,0.12],[0.059,0.18],[0.035,0.206],[0.018,0.211],[0.018,0.237],[0,0.237]],0.75,1.06,20);
-  rod(p,m.bottleCap,[1.41,top+0.23,2.34],[1.41,top+0.25,2.34],0.019,18);
-  curvedTube(p,m.green,[[1.41,top+.187,2.379],[1.41,top+.187,2.419],
-    [1.41,top+.134,2.433],[1.41,top+.064,2.426],[1.41,top+.057,2.384]],.010,24);
-  const label=mesh(p,new THREE.SphereGeometry(1,16,12),m.paper,1.367,top+.106,2.34);
-  label.scale.set(.003,.047,.034);
-  for(const [x,z,h,mat] of [[1.458,2.78,0.17,m.indigo],[1.423,2.59,0.127,m.ice],[1.337,2.20,0.085,m.blush]]) {
-    turn(p,mat,x,top,z,[[0,0],[0.026,0],[0.029,h*0.76],[0.026,h*0.84],[0.016,h*0.87],[0.016,h],[0,h]],1,1,14);
-    turn(p,m.bottleCap,x,top+h*.90,z,[[.017,0],[.017,h*.11],[0,h*.11]],1,1,16);
-  }
-  turn(p,m.ceramic,1.362,top,2.70,[[0,0],[0.033,0],[0.038,0.069],[0.034,0.069],[0.030,0.009],[0,0.009]],1,1,18);
+  const bowlSeat=top-.044;
+  ceramicBowl(p,basinX,bowlSeat,basinZ);
+  mixer(p,1.468,top,basinZ);
+  curvedTube(p,m.pipe,[[basinX,bowlSeat-.14,basinZ],[basinX,.51,basinZ],[1.313,.45,basinZ],[1.39,.49,basinZ],[1.411,.55,basinZ],[1.55,.55,basinZ]],.021);
+  detergentJug(p,1.421,top,2.345);
+  turn(p,m.indigo,1.459,top,2.815,[[0,0],[.027,0],[.032,.016],[.028,.141],[.022,.186],[.021,.199],[0,.199]],.90,1,28);
+  turn(p,m.indigo,1.459,top+.199,2.815,[[.022,0],[.022,.007],[.019,.009],[0,.009]],.90,1,28);
+  squeezeTube(p,1.39,top,2.668,m.enamel,m.ice,.125);
+  squeezeTube(p,1.372,top,2.727,m.tubeBlue,m.enamel,.115);
+  wipingCloth(p,1.447,top,3.462);
   for(const [z,tint,angle] of [[2.515,m.cotton,.30],[2.533,m.pink,-.20]]) {
     rod(p,tint,[1.375,top+.015,z],[1.349,top+.13,z+angle*.08],.0038);
     const head=mesh(p,new THREE.SphereGeometry(1,10,7),tint,1.345,top+.144,z+angle*.09);
@@ -230,6 +286,95 @@ function textile(p,mat,cx,top,cz,width,length,folds,phase=0) {
   geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); geo.setIndex(idx); geo.computeVertexNormals();
   return mesh(p,geo,mat);
 }
+function clothSheet(p,name,material,cols,rows,point) {
+  const pos=[],uv=[],tint=[],indices=[];
+  for(let row=0;row<=rows;row++) for(let col=0;col<=cols;col++){
+    const u=col/cols, t=row/rows;
+    const [x,y,z,shade=1]=point(u,t,row);
+    pos.push(x,y,z); uv.push(u,1-t); tint.push(shade,shade,shade);
+    if(col<cols && row<rows){
+      const a=row*(cols+1)+col, b=a+1, c=a+cols+1;
+      indices.push(a,b,c,b,c+1,c);
+    }
+  }
+  const geo=new THREE.BufferGeometry(); geo.setIndex(indices);
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+  geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+  geo.setAttribute('color',new THREE.Float32BufferAttribute(tint,3)); geo.computeVertexNormals();
+  const clothMat=material.clone(); clothMat.vertexColors=true;
+  return Object.assign(mesh(p,geo,clothMat),{name});
+}
+
+function suspendedTowel(p,x,z,width,length,material,wire,phase,name) {
+  const hanger=labeled(p,name,x,0,z);
+  const y=2.155;
+  // The hook wraps across the pole; the triangular shoulders span its length.
+  curvedTube(hanger,wire,[[0,2.332,-.023],[0,2.354,-.016],[0,2.36,.002],
+    [0,2.349,.018],[0,2.327,.017],[0,2.309,.004],[0,2.278,0]],.0025,20);
+  const edge=width/2+.013;
+  curvedTube(hanger,wire,[[0,2.279,0],[-.026,2.256,0],[-edge+.026,y+.032,0],[-edge,y+.015,0],
+    [-edge+.007,y+.001,0],[-edge+.033,y,0]],.0028,23);
+  curvedTube(hanger,wire,[[0,2.279,0],[.026,2.256,0],[edge-.026,y+.032,0],[edge,y+.015,0],
+    [edge-.007,y+.001,0],[edge-.033,y,0]],.0028,23);
+  rod(hanger,wire,[-edge+.032,y,0],[edge-.032,y,0],.0028,7);
+  const panel=36, crown=8, ribbed=material===m.cotton;
+  clothSheet(hanger,'Folded towel with woven end bands',material,36,2*panel+crown,(u,t,row)=>{
+    let drop,radiusOffset,shoulder=0;
+    const rear=row>panel+crown;
+    if(row<panel) {drop=1-row/panel; radiusOffset=-.005;}
+    else if(rear) {drop=(row-panel-crown)/panel; radiusOffset=.005;}
+    else {
+      const theta=Math.PI*(row-panel)/crown;
+      drop=0; radiusOffset=-.005*Math.cos(theta); shoulder=.005*Math.sin(theta);
+    }
+    const a=u*Math.PI*2*3.3+phase, fraction=drop*(rear?1:.89);
+    const sway=.011*Math.sin(a+drop*.6)*drop+.004*Math.sin(u*24+phase)*drop;
+    const px=(u-.5)*width*(1+.032*drop)+.006*Math.sin(drop*2+phase)*drop;
+    const py=y+shoulder-length*fraction+(.012*Math.sin(u*5+phase)+.008*Math.sin(a))*drop;
+    const pz=radiusOffset*(1+2*drop)+sway+.004*Math.sin(a)*drop;
+    const border=ribbed ? (drop>.95 ? .91 : 1) : ((drop>.80&&drop<.85)||(drop>.89&&drop<.94) ? .81 : 1);
+    const rib=1-.046*(.5+.5*Math.cos(u*18*Math.PI));
+    return [px,py,pz,border*(ribbed?rib:1)];
+  });
+}
+
+function curtainHardware(p) {
+  const rail=labeled(p,'Ceiling suspended drying rail');
+  const rackZ=3.265, rackY=2.34;
+  rod(rail,m.chrome,[x0+.102,rackY,rackZ],[x1-.087,rackY,rackZ],.013,24);
+  for(const x of [x0+.31,x1-.33]) {
+    turn(rail,m.chrome,x,height-.017,rackZ,[[.010,0],[.026,.006],[.032,.010],[.032,.017]],1,1,24);
+    rod(rail,m.chrome,[x,rackY+.005,rackZ],[x,height-.016,rackZ],.008,14);
+    rod(rail,m.drain,[x-.013,rackY,rackZ],[x+.013,rackY,rackZ],.015,20);
+  }
+  suspendedTowel(rail,.604,rackZ,.354,.813,m.cotton,m.wireBlue,.58,'Blue hanger and ribbed ivory towel');
+  suspendedTowel(rail,.194,rackZ,.392,.897,m.greyTowel,m.enamel,1.82,'White hanger and grey bath towel');
+
+  const track=labeled(p,'Slotted aluminium curtain track'), trackZ=3.585;
+  const trackX=(x0+x1)/2, span=x1-x0-.10;
+  box(track,m.trim,trackX,2.503,trackZ,span,.014,.027);
+  for(const dz of [-.0115,.0115]){
+    box(track,m.trim,trackX,2.491,trackZ+dz,span,.015,.004);
+    box(track,m.chrome,trackX,2.485,trackZ+dz*.78,span,.003,.008);
+  }
+  for(const end of [-1,1]) box(track,m.enamel,trackX+end*(span/2-.006),2.495,trackZ,.012,.026,.031);
+  const center=1.195, width=.41, top=2.432, pleats=8;
+  for(let i=0;i<=pleats;i++) {
+    const x=center+width*(i/pleats-.5);
+    box(track,m.enamel,x,2.484,trackZ,.015,.011,.008);
+    curvedTube(track,m.enamel,[[x,2.484,trackZ],[x,2.463,trackZ],
+      [x,2.435,trackZ-.006],[x+.01,2.427,trackZ-.006],[x+.012,2.444,trackZ-.008]],.0027,12);
+  }
+  clothSheet(track,'Gathered cream curtain',m.warm,72,25,(u,t)=>{
+    const phase=u*Math.PI*2*pleats;
+    const x=center+(u-.5)*width*(1+.20*t)+.013*t;
+    const y=top-2.17*t-.008*(1-Math.cos(phase))*(1-t)+.014*Math.sin(phase*.5)*t;
+    const z=trackZ-.006-.023*(1-Math.cos(phase+.19*t*Math.sin(u*8)))-.015*t;
+    const shade=t>.955 ? .91 : 1;
+    return [x,y,z,shade];
+  });
+}
+
 function outdoors(p) {
   const xc=(x0+x1)/2, width=x1-x0;
   box(p,m.concrete,xc,0.060,z1-0.065,width+0.015,0.164,0.145);
@@ -241,28 +386,7 @@ function outdoors(p) {
   }
   // Partial vertical sun screen at the washstand end of the outer opening.
   for(let i=0;i<6;i++) box(p,m.slat,0.955+0.112*i,1.304,z1-0.033,0.035,2.284,0.047);
-  const rackZ=3.265;
-  for(const [z,y] of [[rackZ,2.340],[3.626,2.392]]) {
-    rod(p,m.chrome,[x0+0.105,y,z],[x1-0.087,y,z],0.012,11);
-    for(const x of [x0+0.25,x1-0.26]) {
-      rod(p,m.chrome,[x,y,z],[x,height,z],0.0078,8);
-      box(p,m.chrome,x,height-0.009,z,0.038,0.015,0.04);
-    }
-  }
-  for(const [x,w,len,mat,phase] of [[0.58,0.33,0.805,m.cotton,0.45],[0.15,0.37,0.94,m.greyTowel,1.96]]) {
-    const neck=2.294,bar=2.204;
-    curvedTube(p,m.chrome,[[x-0.017,2.328,rackZ],[x-0.012,2.354,rackZ],[x+0.014,2.352,rackZ],[x+0.010,neck,rackZ]],0.003,8);
-    rod(p,m.chrome,[x+0.01,neck,rackZ],[x-w*0.43,bar,rackZ],0.003,6);
-    rod(p,m.chrome,[x+0.01,neck,rackZ],[x+w*0.43,bar,rackZ],0.003,6);
-    rod(p,m.chrome,[x-w*0.43,bar,rackZ],[x+w*0.43,bar,rackZ],0.003,6);
-    textile(p,mat,x,bar,rackZ,w,len,3.1,phase);
-  }
-  textile(p,m.warm,1.20,2.346,3.616,0.37,1.98,5.4,0.55);
-  for(let i=0;i<7;i++) {
-    const x=1.20+(i-3)*0.044;
-    const ring=new THREE.TorusGeometry(0.023,0.003,5,11);
-    const clip=mesh(p,ring,m.chrome,x,2.368,3.621); clip.rotation.y=Math.PI/2;
-  }
+  curtainHardware(p);
   textile(p,m.dark,0.18,1.17,z1-0.068,0.105,0.34,2,0.41);
   textile(p,m.greyTowel,-0.30,1.17,z1-0.068,0.15,0.25,2,1.14);
 }

@@ -35,15 +35,31 @@ function tableFan(parent, kit, x, y, z, radius, small) {
   const fan = group(parent, x, y, z, small ? -.14 : .10);
   const shell = small ? '#b4b89a' : '#858787';
   const guard = small ? '#b4bd8f' : '#54595b';
-  const blade = small ? '#8c9e6e' : '#747978';
+  const blade = small ? '#b3be7c' : '#8b9391';
   const baseHeight = radius * .22;
   oval(fan, 0, .009, 0, radius * .68, .010, radius * .37, shell);
   box(fan, 0, baseHeight + .009, -.006, radius * .22, .050, .020, shell);
   const cage = group(fan, 0, radius + baseHeight, 0);
   cage.rotation.x = -.085;
-  oval(cage, 0, 0, -.011, radius, radius, radius * .32, shell);
-  const motor = can(cage, 0, 0, 0, radius * .84, .008, '#505655');
-  motor.rotation.x = Math.PI / 2;
+  const rearZ=-radius*.21;
+  ringSegments(cage,kit,radius*.977,rearZ,radius*.032,shell);
+  ringSegments(cage,kit,radius*.987,radius*.125,radius*.038,shell);
+  oval(cage,0,0,rearZ,radius*.245,radius*.245,radius*.22,guard);
+  // Open rear cage and side vents let daylight through between the blade tips.
+  for(let i=0;i<16;i++) {
+    const angle=tau*i/16, cs=Math.cos(angle), sn=Math.sin(angle);
+    kit.rod(cage,[radius*.23*cs,radius*.23*sn,rearZ-radius*.13],
+      [radius*.966*cs,radius*.966*sn,rearZ],radius*.012,guard);
+    kit.rod(cage,[radius*.979*cs,radius*.979*sn,rearZ],
+      [radius*.989*cs,radius*.989*sn,radius*.13],radius*.015,shell);
+  }
+  for(const sign of [-1,1]) {
+    const ax=sign*radius;
+    kit.cable(fan,[[sign*radius*.40,.014,0],[sign*radius*.70,.019,0],
+      [ax,.045,0],[ax,radius+baseHeight,0]],radius*.038,shell,14);
+    const pin=can(cage,ax,0,0,radius*.065,radius*.09,guard);
+    pin.rotation.z=Math.PI/2;
+  }
 
   for (let i = 0; i < 5; i++) {
     const edges = [];
@@ -95,8 +111,8 @@ function tissuePack(p, k, x, y, z) {
 
 function shelfSupplies(parent,k) {
   const y=1.1325;
-  tableFan(parent,k,-.333,y,-.150,.087,false);
-  tableFan(parent,k,-.170,y,-.170,.054,true);
+  tableFan(parent,k,-.327,y,-.150,.101,false);
+  tableFan(parent,k,-.148,y,-.170,.062,true);
   tissuePack(parent,k,-.364,y,-.008);
   const {group,box,bottle,roundBlock,can,rod,oval}=k;
 
@@ -145,20 +161,25 @@ const bottleGlass=new THREE.MeshStandardMaterial({
   color:0xcadbd5,roughness:.22,metalness:.03,transparent:true,opacity:.32,depthWrite:false
 });
 bottleGlass.name='Clear reusable bottle';
+const bottleWater=new THREE.MeshStandardMaterial({name:'Bottle water and meniscus',
+  color:0xbdd4ce,roughness:.12,transparent:true,opacity:.19,depthWrite:false});
+const lensGlass=new THREE.MeshStandardMaterial({name:'Desk spectacle lenses',
+  color:0xc7d8d4,side:THREE.DoubleSide,transparent:true,opacity:.13,roughness:.16,depthWrite:false});
 function waterBottle(parent,k,x,y,z) {
   const p=k.group(parent,x,y,z);
-  const profile=[[.005,.003],[.021,.003],[.024,.009],[.024,.138],[.022,.148],
-    [.016,.157],[.014,.163],[.014,.178],[.012,.18],[.011,.173],[.012,.158]];
-  const geom=new THREE.LatheGeometry(profile.map(([r,h])=>new THREE.Vector2(r,h)),22);
-  const shell=new THREE.Mesh(geom,bottleGlass); p.add(shell);
-  k.can(p,0,.048,0,.021,.086,'#bfcfc9');
-  k.oval(p,0,.092,0,.021,.002,.021,'#dce3db');
-  for(let i=0;i<3;i++){
-    const rim=ringSegments(p,k,.0147,0,.0012,'#d8ded5');
-    rim.position.y=.165+i*.0046; rim.rotation.x=Math.PI/2;
+  const profile=[[.003,.002],[.024,.002],[.029,.007],[.030,.014],[.030,.162],
+    [.029,.173],[.025,.183],[.018,.190],[.017,.195],[.017,.213],
+    [.015,.216],[.0135,.214],[.014,.192],[.024,.181],[.027,.168],[.027,.013],[.022,.009]];
+  const geom=new THREE.LatheGeometry(profile.map(([r,h])=>new THREE.Vector2(r,h)),32);
+  p.add(new THREE.Mesh(geom,bottleGlass));
+  const liquid=new THREE.Mesh(new THREE.CylinderGeometry(.0268,.0268,.089,32),bottleWater);
+  liquid.position.y=.056; p.add(liquid);
+  for(let i=0;i<4;i++) {
+    const ring=new THREE.Mesh(new THREE.TorusGeometry(.0173,.0011,6,32),bottleGlass);
+    ring.position.y=.196+i*.0047; ring.rotation.x=Math.PI/2; ring.rotation.y=.025; p.add(ring);
   }
-  k.cable(p,[[.015,.159,0],[.029,.157,.002],[.029,.128,.006],[.022,.115,.007]],
-    .0016,'linen',10);
+  k.cable(p,[[.017,.191,0],[.030,.189,.003],[.035,.169,.007],[.036,.122,.010],
+    [.032,.105,.010],[.024,.109,.006],[.019,.145,.004]],.0014,'linen',20);
 }
 
 function glasses(parent,k,x,y,z) {
@@ -171,6 +192,10 @@ function glasses(parent,k,x,y,z) {
       const a=i*tau/36;
       rim.push([sign*.027+.0235*Math.cos(a),.015+.013*Math.sin(a),.007*Math.sin(a)]);
     }
+    const lens=new THREE.Mesh(new THREE.CircleGeometry(1,40),lensGlass);
+    lens.scale.set(.0232,.0146,1);
+    lens.rotation.x=Math.atan2(.007,.013); lens.position.set(sign*.027,.015,0); g.add(lens);
+    k.oval(g,sign*.050,.017,-.001,.0026,.0024,.003,'silver');
     k.cable(g,rim,.0014,'#676562',38);
     k.cable(g,[[sign*.050,.019,0],[sign*.056,.019,-.014],[sign*.055,.012,-.072],
       [sign*.051,.007,-.103],[sign*.048,.002,-.110]],.0014,'#464446',16);
@@ -185,6 +210,8 @@ function rightDesktop(p,k) {
   tablet.rotation.x=-.18;
   roundBlock(tablet,0,.076,0,.215,.151,.009,.009,'graphite');
   roundBlock(tablet,0,.076,.005,.203,.139,.002,.006,'#25292d');
+  // The turned-off panel catches a broad strip of the lighter ceiling at the top.
+  box(tablet,0,.126,.0063,.196,.033,.0007,'#272c2e');
   oval(tablet,0,.146,.006,.0018,.0018,.001,'graphite');
   const stand=group(p,.006,top,-.214);
   for(const sx of [-.056,.056]) {
@@ -196,6 +223,11 @@ function rightDesktop(p,k) {
   box(laptop,0,.010,.101,.301,.0018,.001,'#383739');
   box(laptop,0,.0105,.102,.045,.003,.0015,'graphite');
   for (const s of [-1,1]) rod(laptop,[s*.085,.01,-.101],[s*.137,.01,-.101],.0045,'graphite');
+  const mouse=group(p,.243,top,-.148,-.17);
+  oval(mouse,0,.010,0,.033,.012,.048,'#ae8580');
+  oval(mouse,0,.018,-.003,.033,.018,.047,'#dfb2aa');
+  cable(mouse,[[0,.031,-.031],[0,.035,-.020],[.0005,.036,-.009]],.0008,'#a37b79',8);
+  oval(mouse,0,.034,-.012,.0031,.0028,.008,'#b78e89');
   waterBottle(p,k,-.373,top,.055);
   const power=group(p,-.297,top,-.145,-.07);
   roundBlock(power,0,.011,0,.166,.022,.056,.009,'white');

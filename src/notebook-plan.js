@@ -50,8 +50,9 @@ function drawPlate(c) {
   // Cabinet edge and chair back face the same way as the corresponding desk.
   box(-1.54,-2.78,-.61,-2.19,'#e6e2d7');
   line(-1.54,-2.43,-.61,-2.43,.55,light);
-  box(-1.21,-2.025,-.81,-1.63,null,.6);
-  line(-1.21,-1.64,-.81,-1.64,1.1,detail);
+  c.save(); c.translate(px(-1.82),py(-1.01));c.rotate(-1.03);
+  c.strokeStyle=detail;c.lineWidth=.6;c.strokeRect(-.195*scale,-.20*scale,.39*scale,.40*scale);
+  c.lineWidth=1.1;c.beginPath();c.moveTo(-.19*scale,-.20*scale);c.lineTo(-.19*scale,.20*scale);c.stroke();c.restore();
   box(.95,-1.891,1.54,-.933,'#e6e2d7');
   line(1.20,-1.891,1.20,-.933,.55,light);
   box(.50,-1.64,.90,-1.24,null,.6);
@@ -74,6 +75,8 @@ function drawPlate(c) {
   line(-1.56,-2.82,-1.56,3.72,2);
   line(-1.56,-2.82,.375,-2.82,2);line(1.245,-2.82,1.56,-2.82,2);
   line(.375,-2.82,1.245,-2.82,.85,detail);
+  for(const x of [.328,1.292]) line(x,-3.18,x,-2.82,.7,detail);
+  line(-1.56,-3.18,.328,-3.18,1.0,detail);line(1.292,-3.18,1.56,-3.18,1.0,detail);
   line(-1.56,1.62,-.44,1.62,2);line(.44,1.62,1.56,1.62,2);
   line(-.46,1.62,-.46,bathroomDoor.start,1.7);
   line(-.46,bathroomDoor.end,-.46,3.72,1.7);

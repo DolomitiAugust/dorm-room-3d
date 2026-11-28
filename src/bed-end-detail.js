@@ -78,21 +78,26 @@ export function meshDoor(group, inside, outside, far, rail) {
   function skin(u, v) {
     const ridge = (c,w) => Math.exp(-((u-c)*(u-c))/(w*w));
     const lean = .028 * (1-v);
-    const folds = .035*ridge(.19+lean,.078) - .025*ridge(.27+lean,.039)
-      + .030*ridge(.34+.019*v,.060) - .016*ridge(.40+.019*v,.041)
-      + .014*ridge(.63-.026*v,.12) - .011*ridge(.77-.026*v,.093);
+    // The loose material gathers beside the aisle binding. The wall side
+    // stretches flat and pulls diagonally towards the curved zipper corner.
+    const folds = .062*ridge(.14+lean,.059) - .039*ridge(.21+lean,.032)
+      +.053*ridge(.28+.033*v,.051) - .025*ridge(.34+.038*v,.029)
+      +.026*ridge(.41+.020*v,.068) - .012*ridge(.51,.056)
+      +.010*ridge(.72-.026*v,.16);
+    const kick=(v-.075-.20*(.97-u))/.031;
+    const lowerPull=.022*Math.exp(-kick*kick)*ridge(.78,.22);
     const gather = .005*Math.sin(30*u+.6*v)*Math.sin(Math.PI*u);
     const z = far-.016 - (.67+.33*Math.sin(Math.PI*v))*(folds+gather)
-      - .012*Math.sin(Math.PI*v);
+      - .012*Math.sin(Math.PI*v)-lowerPull;
     return [inside + width * u, mix(bottom + .025 * Math.sin(tau*u + .3), rail - .07, v), z];
   }
   // The lightly coloured inner bedding reads through the net, especially at
   // the rounded lower corner where the mesh draws tight over the mattress.
   const cushion = rounded(group, finish('#c5cdc2'), [inside+width*.51,.477,far+.055], [width*.89,.077,.21], .033);
   cushion.name = 'Mattress behind the mesh';
-  fabricPanel(group, meshNet(), 52, 24, skin, 'Grey zippered mesh bed end');
-  fabricPanel(group, linen, 76, 12, (u,v) => {
-    const hem = rail - .21 - .014*Math.sin(3.2*u) + .011*Math.sin(7*u) + .0026*Math.cos(tau*53*u);
+  fabricPanel(group, meshNet(), 68, 33, skin, 'Grey zippered mesh bed end');
+  fabricPanel(group, linen, 177, 10, (u,v) => {
+    const hem = rail - .206 - .027*Math.sin(3.2*u) + .010*Math.sin(7*u) + .0025*Math.cos(tau*53*u);
     return [inside-.012+(width+.019)*u, mix(hem, rail+.015-.012*Math.sin(Math.PI*u), v),
       far-.047-.012*(1-v)-.006*Math.sin(4*Math.PI*u+.8*v)];
   }, 'Grey bed-end valance');
@@ -116,8 +121,30 @@ export function meshDoor(group, inside, outside, far, rail) {
     track.push(at(max-bend+bend*Math.cos(a), .11+.085*Math.sin(a)));
   }
   for (let i=1;i<=12;++i) track.push(at(max, mix(.11,maxV,i/12)));
-  line(group,pale,track,.0068,88).name = 'Ivory zipper piping';
-  line(group,thread,track.map(([x,y,z])=>[x,y,z-.0062]),.0010,88);
+  const path=new THREE.CatmullRomCurve3(track.map(xyz));
+  const sample=(t,offset)=>{
+    const p=path.getPointAt(t),d=path.getTangentAt(t);
+    const across=offset/Math.hypot(d.x,d.y);
+    return [p.x-d.y*across,p.y+d.x*across,p.z-.0015*(1-Math.min(1,Math.abs(offset)/.012))];
+  };
+  // Webbing lies flat on the mesh. The raised coil and spaced backstitches
+  // are attached to that strip around both lower corners.
+  fabricPanel(group,pale,112,4,(along,across)=>sample(along,(across-.5)*.024),'Cream zipper binding');
+  const coil=track.map(([x,y,z])=>[x,y,z-.0033]);
+  line(group,thread,coil,.0021,112).name='Ivory zipper piping';
+  const threadPos=[];
+  for(const offset of [-.008,.008]){
+    const count=Math.floor(path.getLength()/.008);
+    for(let i=0;i<count;i++){
+      for(const t of [i/count,(i+.55)/count]){
+        const p=sample(t,offset);threadPos.push(p[0],p[1],p[2]-.0016);
+      }
+    }
+  }
+  const seamGeo=new THREE.BufferGeometry();
+  seamGeo.setAttribute('position',new THREE.Float32BufferAttribute(threadPos,3));
+  const stitches=new THREE.LineSegments(seamGeo,new THREE.LineBasicMaterial({color:'#a69c86'}));
+  stitches.name='Twin backstitch rows';group.add(stitches);
   const [sx,sy,sz] = at(max,.22);
   rounded(group,metal,[sx,sy,sz-.007],[.014,.024,.011],.003);
   line(group,pale,[[sx,sy-.006,sz-.010],[sx-.009,sy-.025,sz-.024],[sx-.019,sy-.035,sz-.025],[sx-.006,sy-.024,sz-.015]],.0022,14);
@@ -127,10 +154,14 @@ export function meshDoor(group, inside, outside, far, rail) {
 function travelCase(parent, mat) {
   const body = rounded(parent,mat.shell,[0,.39,0],[.425,.630,.264],.048);
   body.name='Upright ribbed grey suitcase';
-  for (const z of [-.132,.132]) {
-    for (let i=-3; i<=3; ++i) {
-      const height = .465 - .011*Math.abs(i);
-      rounded(parent,mat.rib,[i*.047,.385,z],[.019,height,.012],.005);
+  // The face exposed beneath the coat is smooth. The molded ribs are on
+  // its back and narrow sides, leaving space for the small corner badge.
+  for(let i=-3;i<=3;i++){
+    rounded(parent,mat.rib,[i*.047,.383,.132],[.016,.464-.011*Math.abs(i),.010],.004);
+  }
+  for(const x of [-.212,.212]){
+    for(const z of [.015,.040,.065]){
+      rounded(parent,mat.rib,[x,.386,z],[.010,.432,.011],.004);
     }
   }
   for (const z of [-.027,-.015]) {
@@ -272,7 +303,7 @@ function shoppingBag(parent,x,z) {
 }
 
 export function addBedEndLuggage(group) {
-  const mats={shell:finish('#666761',.55),rib:finish('#70716b',.60),trim:finish('#2c2e2d'),seam:finish('#464841'),
+  const mats={shell:finish('#676763',.57),rib:finish('#70706a',.60),trim:finish('#2c2e2d'),seam:finish('#464841'),
     coat:addSurfaceGrain(finish('#4d5046',.94),'woven',5,5,.17),
     coatDark:addSurfaceGrain(finish('#262726',.98),'woven',6,6,.17)};
   const stack=new THREE.Group();

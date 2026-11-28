@@ -37,24 +37,28 @@ const views = [
   { id: 'glass', name: '面向阳台', eye: [0.02, 1.54, -1.37], look: [0, 1.34, 1.68], fov: 73, inside: true },
   { id: 'balcony', name: '阳台洗漱区', eye: [-0.13, 1.57, 1.94], look: [0.96, 1.12, 3.18], fov: 85, inside: true },
   { id: 'bath', name: '卫生间', eye: [0.09, 1.55, 3.09], look: [-1.08, 1.24, 3.40], fov: 81, inside: true },
+  { id: 'entrance', name: '走廊侧入口', eye: [.02, 1.35, -4.69], look: [.13, 1.16, -3.18], fov: 73, minHorizontalFov: 73, exterior: true },
   { id: 'plan', name: '俯看布局', eye: [0, 10.9, 0.46], look: [0, 0.2, 0.45], fov: 39 }
 ];
 const fieldNotes = {
   overview: '两张床沿过道相对摆放。灰门一端是书桌，另一端的玻璃门通向阳台。',
   aisle: '从阳台一端看向灰门，黑帘床与星纹床分列过道两侧。',
+  entrance: '从走廊看，灰门退在左侧的门洞里，弯把手靠门扇右边。右侧的深色横窗嵌在外墙中，门牌位于窗的左下方。',
   plan: '俯看能辨认两张书桌的朝向。右桌顺着长墙，左桌背靠灰门所在的墙。',
-  left: '左桌的上柜敞开。柜内的白色金属架把书和收纳物分成上下两层。',
-  right: '右桌靠着蓝帘床。搁板上的两台风扇大小不同，桌面的平板与合盖笔记本分开放。',
-  'bed-end': '黑帘遮住床的长边，灰纱封住床尾。立式行李箱占了床尾与书桌之间的一角。',
+  left: '两扇柜门敞开，粉毛巾搭在左门衣架上。柜内的白色层架隔出上下两层，显示器底座下垫着绿白包装。',
+  right: '右桌靠着蓝帘床。大小两台风扇并排立在搁板左端。合盖笔记本后露出粉色鼠标，透明水瓶和眼镜分居桌面两侧。',
+  'bed-end': '黑布的横折痕延伸到床侧，下缘盖住一部分木板。灰纱一侧松、一侧紧，浅色包边一直绕到床脚。',
   glass: '玻璃门设在两床之间，打开的门扇伸入阳台。',
-  balcony: '面朝栏杆，长镜和洗手台在左手边，晾衣杆沿栏杆方向悬挂。',
+  balcony: '面朝栏杆，左手的长镜沿黑石台面延伸。两根吊杆支撑晾衣杆，靠窗还有一条独立的帘轨。',
   bath: '卫生间入口靠外栏杆，门向里开，给阳台一侧留出通道。'
 };
-const viewOrder = ['overview','aisle','plan','left','bed-end','right','glass','balcony','bath'];
+const viewOrder = ['overview','aisle','plan','left','bed-end','right','glass','balcony','bath','entrance'];
 const details = [
   { id:'left', letter:'A', point:[-1.07,1.73,-2.49], offset:[-48,-29] },
   { id:'bed-end', letter:'B', point:[-.89,.71,-1.14], offset:[-55,35] },
-  { id:'right', letter:'C', point:[1.22,1.75,-1.41], offset:[41,-29] }
+  { id:'right', letter:'C', point:[1.22,1.75,-1.41], offset:[41,-29] },
+  { id:'balcony', letter:'D', point:[1.265,.865,3.115], offset:[-41,30] },
+  { id:'entrance', letter:'E', point:[.81,2.02,-3.18], offset:[48,-37] }
 ];
 const byId = id => document.getElementById(id);
 const stage = byId('stage');
@@ -168,7 +172,7 @@ function start(renderer) {
   controls.addEventListener('start', () => { flight = null; canvas.focus({preventScroll:true}); invalidate(); });
   function pose(i) {
     const v = views[i], eye = new THREE.Vector3(...v.eye), look = new THREE.Vector3(...v.look);
-    if (!v.inside) {
+    if (!v.inside && !v.exterior) {
       const outward = eye.clone().sub(look).normalize();
       const right = new THREE.Vector3().crossVectors(new THREE.Vector3(0,1,0),outward).normalize();
       const up = new THREE.Vector3().crossVectors(outward,right);
@@ -220,9 +224,9 @@ function start(renderer) {
     const dest = pose(i);
     viewButtons.forEach((b, n) => b.setAttribute('aria-pressed', String(n === i)));
     byId('view-name').textContent = views[i].name;
-    byId('mode-name').textContent = views[i].inside ? '室内视角' : views[i].id==='plan' ? '平面俯视' : '剖切视图';
+    byId('mode-name').textContent = views[i].exterior ? '走廊视角' : views[i].inside ? '室内视角' : views[i].id==='plan' ? '平面俯视' : '剖切视图';
     byId('view-note').textContent = fieldNotes[views[i].id];
-    controls.maxPolarAngle = views[i].inside ? Math.PI * 0.91 : Math.PI * 0.493;
+    controls.maxPolarAngle = views[i].inside || views[i].exterior ? Math.PI * 0.91 : Math.PI * 0.493;
     // Flush any orbit momentum before restoring an exact camera preset.
     controls.enableDamping = false;
     controls.update();
@@ -320,7 +324,7 @@ function start(renderer) {
     const overhead = y > 3.05;
     room.leftWall.visible = x > -1.66;
     room.rightWall.visible = x < 1.66;
-    room.backWall.visible = z > -2.92;
+    room.backWall.visible = z > -2.92 || (views[active].exterior && !walk.active);
     room.frontWall.visible = !overhead;
     room.ceiling.visible = y < 2.75 && Math.abs(x)<1.65 && z<1.65 && z>-2.88;
     balcony.ceiling.visible = y < 2.65 && x>-.48 && x<1.6 && z>1.6 && z<3.76;
@@ -331,7 +335,7 @@ function start(renderer) {
     bath.outerWall.visible = x > -1.62;
     bath.frontWall.visible = z < 3.77;
     // Keep the architectural outline readable without hiding any furnishings in plan.
-    if (active===views.length-1 && overhead) {
+    if (views[active].id==='plan' && overhead) {
       room.leftWall.visible = room.rightWall.visible = room.backWall.visible = false;
       balcony.sinkWall.visible = bath.outerWall.visible = bath.frontWall.visible = false;
     }
@@ -347,7 +351,7 @@ function start(renderer) {
     const oldAspect = camera.aspect;
     camera.aspect = w/h; camera.updateProjectionMatrix(); renderer.setSize(w,h,false);
     if (!walk.active && Math.abs(camera.aspect-oldAspect) > 0.03) {
-      if (!views[active].inside) applyView(active,false);
+      if (!views[active].inside && !views[active].exterior) applyView(active,false);
       else if (views[active].minHorizontalFov || views[active].id==='bath') {
         const fov = pose(active).fov;
         if (flight) flight.dest.fov = fov;

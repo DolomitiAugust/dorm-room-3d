@@ -1,3 +1,4 @@
+import { makeEntranceFace } from './entrance.js';
 import * as THREE from 'three';
 
 const WIDTH = 3.12;
@@ -214,8 +215,13 @@ function makeDoor(backWall) {
   const left = x - w / 2 - post;
   const right = x + w / 2 + post;
   const middle = (a, b) => (a + b) / 2;
-  for (const [lo, hi] of [[-WIDTH / 2 - 0.055, left], [right, WIDTH / 2 + 0.055]]) {
-    box(backWall, mat.plaster, hi - lo, HEIGHT, 0.075, middle(lo, hi), HEIGHT / 2, BACK - 0.0375);
+  const window = {x0:-.94, x1:.21, y0:1.62, y1:2.13};
+  const half=WIDTH/2+.055;
+  for(const [lo,hi,b,t] of [[-half,window.x0,0,HEIGHT],[window.x0,window.x1,0,window.y0],
+    [window.x0,window.x1,window.y1,HEIGHT],[window.x1,left,0,HEIGHT],[right,half,0,HEIGHT]]) {
+    box(backWall,mat.plaster,hi-lo,t-b,.075,middle(lo,hi),middle(b,t),BACK-.0375);
+  }
+  for (const [lo, hi] of [[-half, left], [right, half]]) {
     box(backWall, mat.stone, hi - lo, 0.065, 0.018, middle(lo, hi), 0.0325, BACK + 0.009);
   }
   box(backWall, mat.plaster, right - left, HEIGHT - h - post, 0.075,
@@ -224,7 +230,10 @@ function makeDoor(backWall) {
     box(backWall, mat.frame, post, h, 0.083, x + side * (w + post) / 2, h / 2, BACK - 0.018);
   }
   box(backWall, mat.frame, w + 2 * post, post, 0.083, x, h + post / 2, BACK - 0.018);
-  box(backWall, mat.shadow, w, h, 0.014, x, h / 2, BACK - 0.048);
+  for (const side of [-1,1]) {
+    box(backWall,mat.shadow,.009,h,.022,x+side*(w-.009)/2,h/2,BACK-.043);
+  }
+  box(backWall,mat.shadow,w,.010,.022,x,h-.005,BACK-.043);
   box(backWall, mat.door, w - 0.012, h - 0.016, 0.033, x, h / 2 - 0.002, BACK - 0.024);
   box(backWall, mat.steel, 0.032, 0.122, 0.009, left + 0.111, 0.961, BACK - 0.001);
   box(backWall, mat.steel, 0.016, 0.019, 0.042, left + 0.111, 0.981, BACK + 0.021);
@@ -232,6 +241,8 @@ function makeDoor(backWall) {
   for (const y of [0.27, 1.02, 1.78]) {
     cylinder(backWall, mat.steel, 0.006, 0.075, x + w / 2 - 0.003, y, BACK + 0.007);
   }
+
+  makeEntranceFace(backWall,box,mat,BACK,WIDTH,HEIGHT,{left,right,top:h+post,x,width:w},window);
 
   // Surface-mounted conduit and the two small electrical fittings above the rack and door.
   box(backWall, mat.conduit, 0.014, 0.49, 0.017, -0.27, HEIGHT - 0.245, BACK + 0.009);

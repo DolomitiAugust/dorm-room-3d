@@ -185,11 +185,16 @@ function curtainTexture(kind) {
     if(!night){crease(b,'#777777',x,y,dx,dy,bow,weight*2.3);crease(b,'#868686',x,y-1.1,dx,dy,bow,weight*.85);}
   }
   if(!night){
-    for(const [yf,phase] of [[.24,.25],[.57,.71],[.83,.48]]){
-      const y=h*yf;
-      crease(c,'rgba(169,170,165,.12)',0,y,w,phase*7,5.3,.95);
-      crease(c,'rgba(0,0,0,.24)',0,y+1.6,w,phase*7,5.3,1.35);
-      crease(b,'#858585',0,y,w,phase*7,5.3,1.6);
+    for(const [height, phase] of pressedFolds){
+      // The ridge and its shadow follow the same curved path as the geometry.
+      for(const [ctx, color, shift, weight] of [[c,'rgba(155,156,151,.19)',-1.4,2.1],[c,'rgba(2,2,4,.30)',2,3.8],[b,'#8f8f8f',-1,2.4]]){
+        ctx.strokeStyle=color;ctx.lineWidth=weight;ctx.beginPath();
+        for(let k=0;k<=112;k++){
+          const u=k/112, y=(1-foldHeight(u,height,phase))*h+shift;
+          if(k===0)ctx.moveTo(0,y);else ctx.lineTo(u*w,y);
+        }
+        ctx.stroke();
+      }
     }
   }
   const source=b.getImageData(0,0,w,h).data,normals=b.createImageData(w,h);
@@ -244,6 +249,12 @@ const blackTucks=(()=>{
   for(let i=0;i<48;i++)tucks.push([random(),.15+random()*.83,(random()-.44)*2.75,.024+random()*.061,.0017+random()*.0029]);
   return tucks;
 })();
+// Horizontal packing folds run across the cloth and kink where a vertical pleat meets them.
+const pressedFolds=[[.22,.8],[.48,2.4],[.735,4.1]];
+function foldHeight(u,height,phase){
+  return height+.022*Math.sin(6*u+phase)+.013*Math.sin(19*u+phase)
+    +.008*Math.sin(43*u+.8*phase);
+}
 function curtainPoint(night,u,v,layer=0){
   const lo=far+.023,hi=near-(night?.027:.055),z=THREE.MathUtils.lerp(lo,hi,u),fall=1-v;
   const broad=ridge(u,v,night?bluePleats:blackPleats),gather=Math.exp(-fall*12);
@@ -251,6 +262,11 @@ function curtainPoint(night,u,v,layer=0){
   const drag=night?.006*Math.sin(24*u+2.1*v):.009*Math.sin(15*u+2*v)*Math.sin(3.2*v+9*u);
   let wrinkles=0;
   if(!night){
+    for(const [height,phase] of pressedFolds){
+      const d=(v-foldHeight(u,height,phase))/.020;
+      const strength=.012+.014*Math.sin(8*u+phase)**2;
+      wrinkles+=strength*(bell(d)-.59*bell((d+.98)/.75));
+    }
     for(const [center,y,slope,len] of [[.13,.76,.52,.08],[.21,.63,-.44,.12],[.33,.42,.61,.11],[.43,.19,-.65,.12],[.56,.69,.5,.15],[.76,.48,-.83,.11],[.83,.34,.72,.09],[.91,.86,-.41,.10]]){
       const du=(u-center)/len,dv=(v-y-(u-center)*slope)/.024;
       if(Math.abs(du)<2.3&&Math.abs(dv)<3.2)wrinkles+=.009*Math.exp(-du*du)*(Math.exp(-dv*dv)-.55*bell((dv+1.1)/.70));
@@ -262,8 +278,12 @@ function curtainPoint(night,u,v,layer=0){
   }
   const x=inside-.009-broad-puckers-drag-wrinkles-layer
     +(night?.021*v**5-.049*(1-THREE.MathUtils.smoothstep(v,0,.16)):0);
-  const hem=(night?.335:.398)+.021*Math.sin(4.6*Math.PI*u+.8)+.016*Math.sin(10.7*u+.7)**2-.39*broad;
-  const top=rail+.002-(night?.028:.012)*between(u,hangerU)+.003*Math.sin(152*u)*gather;
+  // The loose desk-side corner falls partway over the timber fascia.
+  const looseHem=.371-.15*bell((u-.027)/.13)-.032*bell((u-.27)/.15)
+    +.0028*Math.cos(233*u);
+  const hem=(night?.335:looseHem)+.021*Math.sin(4.6*Math.PI*u+.8)+.016*Math.sin(10.7*u+.7)**2-.39*broad;
+  const top=rail+.002-(night?.028:.018)*between(u,hangerU)+.003*Math.sin(152*u)*gather
+    -(night?0:.020*Math.sin(Math.PI*u)**2);
   return [x,THREE.MathUtils.lerp(hem,top,v),z,.91-1.08*broad+.033*v];
 }
 function mainCurtain(group,night,mat){
@@ -280,8 +300,8 @@ function mainCurtain(group,night,mat){
       p[0]-=.004*bell((1-u)/.028)*(.72+.28*Math.sin(v*8+t*29));
       return p;
     };
-    makeSurface(group,mat,55,39,point,b-a,a).name='Overlapping blackout panel';
-    if(b<1)makeSurface(group,mat,2,39,(u,v)=>{
+    makeSurface(group,mat,58,51,point,b-a,a).name='Overlapping blackout panel';
+    if(b<1)makeSurface(group,mat,2,51,(u,v)=>{
       const p=point(1,v);p[0]+=.014*u;p[2]-=.006*u;p[3]*=.80;return p;
     },.004,b-.004);
   }
@@ -435,6 +455,33 @@ function sideMark(group,mat,sign){
   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
   geo.setIndex([0,1,5,1,4,5,1,2,4,2,3,4]);geo.computeVertexNormals();group.add(new THREE.Mesh(geo,mat));
 }
+function trainerCollar(group,stuff){
+  // Successive rings go up the outside of the heel, turn over the padded rim,
+  // then descend to the footbed so the ankle opening has a real recess.
+  const rings=[[.070,.067,.044,.034],[.073,.065,.045,.055],[.076,.060,.043,.083],
+    [.076,.056,.042,.092],[.075,.051,.038,.096],[.074,.043,.031,.089],
+    [.074,.039,.028,.067],[.074,.032,.023,.047]];
+  const sections=32,pos=[],indices=[];
+  for(let row=0;row<rings.length;row++){
+    const [cx,rx,rz,level]=rings[row];
+    for(let k=0;k<sections;k++){
+      const angle=tau*k/sections, profile=Math.cos(angle);
+      const lip=row===0?0:.010*profile;
+      pos.push(cx+rx*profile,level+lip,rz*Math.sin(angle));
+      if(row+1<rings.length){
+        const a=row*sections+k,b=row*sections+(k+1)%sections;
+        indices.push(a,a+sections,b,b,a+sections,b+sections);
+      }
+    }
+  }
+  const shell=new THREE.BufferGeometry();
+  shell.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));shell.setIndex(indices);
+  shell.addGroup(0,5*sections*6,0);shell.addGroup(5*sections*6,2*sections*6,1);
+  shell.computeVertexNormals();
+  const heel=new THREE.Mesh(shell,[stuff.shoe,stuff.inner]);heel.name='Padded black heel and recessed collar';
+  heel.castShadow=heel.receiveShadow=true;group.add(heel);
+  oval(group,stuff.inner,.074,.049,0,.036,.004,.026);
+}
 function shoePair(group,stuff){
   for(const [fraction,angle] of [[.73,-.19],[.82,.07]]){
     const s=new THREE.Group();s.position.set(.458,0,far+(near-far)*fraction);s.rotation.y=angle;group.add(s);
@@ -448,17 +495,20 @@ function shoePair(group,stuff){
     shoeArch(s,stuff.slipper,[[-.132,.018,.009],[-.119,.039,.027],[-.093,.046,.043],[-.056,.047,.051],[-.027,.043,.050]],.023);
     cord(s,stuff.tread,[[-.028,.024,-.043],[-.028,.059,-.029],[-.028,.073,0],[-.028,.059,.029],[-.028,.024,.043]],.0023);
   }
-  for(const [fraction,angle] of [[.17,-.17],[.32,.13]]){
+  for(const [fraction,angle] of [[.164,1.24],[.331,-1.30]]){
     const s=new THREE.Group();s.position.set(.422,0,far+(near-far)*fraction);s.rotation.y=angle;group.add(s);
     outsole(s,stuff.shoe,.014,.011,.001);outsole(s,stuff.sole,.029,.015);
-    shoeArch(s,stuff.trainerUpper,[[-.131,.014,.004],[-.119,.038,.017],[-.093,.049,.031],[-.058,.049,.034],[-.021,.047,.045],[.027,.044,.065],[.070,.044,.070],[.109,.041,.064],[.127,.024,.038]],.028);
-    oval(s,stuff.trainerUpper,-.090,.053,0,.034,.011,.034);
-    const tongue=oval(s,stuff.meshToe,.005,.082,0,.052,.009,.028);tongue.rotation.z=.36;
-    oval(s,stuff.inner,.081,.095,0,.034,.006,.028);
-    const collar=[];for(let k=0;k<=10;k++){
-      const a=k*tau/10;collar.push([.081+.036*Math.cos(a),.096+.005*Math.sin(a)**2,.029*Math.sin(a)]);
+    s.name='Two-tone running shoe';
+    shoeArch(s,stuff.trainerUpper,[[-.131,.014,.004],[-.119,.038,.017],[-.096,.049,.029],
+      [-.064,.050,.034],[-.041,.048,.038],[-.017,.047,.046],[.012,.045,.052],[.040,.043,.050]],.032);
+    trainerCollar(s,stuff);
+    const tongue=oval(s,stuff.meshToe,-.006,.079,0,.054,.009,.027);tongue.rotation.z=.33;
+    for(const sign of [-1,1]){
+      const piping=[[-.056,.056,.031],[-.037,.067,.029],[-.012,.075,.027],[.017,.084,.027],[.038,.082,.032]];
+      cord(s,stuff.shoe,piping.map(([x,y,z])=>[x,y,sign*z]),.005);
+      const seam=[[-.113,.050,.029],[-.094,.055,.038],[-.071,.054,.044],[-.044,.052,.045]];
+      cord(s,stuff.sole,seam.map(([x,y,z])=>[x,y,sign*z]),.0012);
     }
-    cord(s,stuff.shoe,collar,.0036);
     for(let j=0;j<4;j++){
       const x=-.045+j*.018,y=.064+j*.0055;
       cord(s,stuff.lace,[[x,y,-.025],[x+.005,y+.008,-.012],[x+.014,y+.006,.016],[x+.015,y+.001,.024]],.0018);
@@ -540,8 +590,8 @@ export function makeBeds() {
     darkWood:standard('#87725c'), mattress:standard('#c7c2b1'),
     seam:standard('#8a7b67'), metal:standard('#dedfd8'),
     rubber:standard('#797970'), slipper:standard('#a7a599'), footbed:standard('#868579'),tread:standard('#969588'),
-    inner:standard('#191b1a'), sole:standard('#d1d0c4'), shoe:standard('#222729'),meshToe:standard('#3a4040'),
-    lace:standard('#373a37'),trainerUpper:standard('#c6c5b8'),
+    inner:standard('#191b1a'), sole:standard('#d1d0c4'), shoe:standard('#222729'),meshToe:standard('#242829'),
+    lace:standard('#4d5150'),trainerUpper:standard('#dbdace'),
     patch:fabric('#c7ae75'), blueCurtain:fabric('#131f27',curtainTexture('night'),'blue'),
     blackCurtain:fabric('#1f1f20',curtainTexture('black'),'black'),
     grayCanopy:addSurfaceGrain(fabric('#c6c5b6'),'woven',12,6,.20),

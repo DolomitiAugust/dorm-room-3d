@@ -8,13 +8,15 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const directory = process.argv[2] ? path.resolve(process.argv[2]) : fileURLToPath(new URL('../docs/', import.meta.url));
 const modulePath = process.env.PLAYWRIGHT_CORE_MODULE;
 const { chromium } = await import(modulePath ? pathToFileURL(path.resolve(modulePath)).href : 'playwright-core');
-const views = ['空间总览', '中央过道', '左侧书桌', '右侧书桌', '黑帘床尾', '面向阳台', '阳台洗漱区', '卫生间', '俯看布局'];
+const views = ['空间总览', '中央过道', '左侧书桌', '右侧书桌', '黑帘床尾', '面向阳台', '阳台洗漱区', '卫生间', '走廊侧入口', '俯看布局'];
 const prefix = '/dorm-room-3d/';
 const plates = [
   {view:'overview', name:'空间总览', file:'preview.webp', zoom:0},
   {view:'left', name:'左侧书桌', file:'study-left.webp', zoom:2},
   {view:'right', name:'右侧书桌', file:'study-right.webp', zoom:3},
   {view:'bed-end', name:'黑帘床尾', file:'study-bed-end.webp', zoom:0},
+  {view:'balcony', name:'阳台洗漱区', file:'study-balcony.webp', zoom:0},
+  {view:'entrance', name:'走廊侧入口', file:'study-entrance.webp', zoom:0, size:[1008,756]},
 ];
 const plateWidth=1152, plateHeight=632;
 
@@ -102,6 +104,11 @@ async function renderPlates(page) {
   await nextPaint(page);
   const images=new Map();
   for (const plate of plates) {
+    await page.locator('#stage').evaluate((el,[w,h])=>{
+      el.style.setProperty('width',w+'px','important');
+      el.style.setProperty('height',h+'px','important');
+    },plate.size || [plateWidth,plateHeight]);
+    await nextPaint(page);
     await page.evaluate(view=>{location.hash=view;},plate.view);
     await page.waitForFunction(name=>document.querySelector('#view-name').textContent===name,plate.name);
     for (let i=0;i<plate.zoom;i++) await page.locator('#zoom-in').evaluate(button=>button.click());
@@ -230,6 +237,18 @@ try {
   const chairMesh = gltf.materials.find(m=>m.name==='Left office chair open weave');
   assert(chairMesh?.alphaMode==='BLEND' && chairMesh.doubleSided && chairMesh.pbrMetallicRoughness.baseColorTexture, 'Missing perforated chair back');
   assert(gltf.materials.some(m=>m.name==='Clear reusable bottle' && m.alphaMode==='BLEND'), 'Missing clear bottle on the right desk');
+  for(const name of ['Dark horizontal corridor window','Inset stone threshold','Curved corridor door lever',
+    'Room plate below corridor window','Undermount oval washbasin']) {
+    assert(gltf.nodes.some(n=>n.name===name && Number.isInteger(n.mesh)), 'Missing architectural detail: '+name);
+  }
+  assert(gltf.nodes.some(n=>n.name==='Slotted aluminium curtain track' && n.children?.length));
+  const corridorNodes=['Dark horizontal corridor window','Room plate below corridor window','Curved corridor door lever']
+    .map(name=>gltf.nodes.find(n=>n.name===name));
+  const position=n=>n.matrix ? n.matrix.slice(12,15) : n.translation;
+  const [windowPos,platePos,leverPos]=corridorNodes.map(position);
+  assert(windowPos[0]<platePos[0] && platePos[0]<leverPos[0] && platePos[1]<windowPos[1] &&
+    platePos[2]<windowPos[2] && windowPos[2]<leverPos[2], 'Exterior window, sign or recess is on the wrong side');
+  assert(gltf.materials.some(m=>m.name==='Desk spectacle lenses' && m.alphaMode==='BLEND'));
   const doorNode=gltf.nodes.find(node=>node.name==='Inward-opening bathroom door');
   assert(doorNode?.matrix, 'Missing bathroom door transform');
   const m=doorNode.matrix;
@@ -242,14 +261,14 @@ try {
     ...Array.from(plateImages,([file,bytes])=>writeFile(path.join(directory,file),bytes)),
   ]);
   capturing=false;
-  for (const {file} of plates) {
+  for (const {file,size} of plates) {
     const dimensions=await page.evaluate(async src=>{
       const img=new Image();
       img.src=src;
       await img.decode();
       return [img.naturalWidth,img.naturalHeight];
     },origin+prefix+file+'?check=release');
-    assert.deepEqual(dimensions,[plateWidth,plateHeight],'Invalid dimensions for '+file);
+    assert.deepEqual(dimensions,size || [plateWidth,plateHeight],'Invalid dimensions for '+file);
   }
   assert.deepEqual(failures,[],'Release image request failed: '+failures.join('; '));
   console.log('Verified walking and GLB: '+gltf.meshes.length+' meshes, '+gltf.images.length+' embedded images, '+model.length+' bytes.');

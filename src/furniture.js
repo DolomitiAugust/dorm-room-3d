@@ -90,6 +90,8 @@ function deskSide(p,x) {
   const part=new THREE.ExtrudeGeometry(shape,{depth:0.024,bevelEnabled:true,bevelSize:0.0015,bevelThickness:0.0015,bevelSegments:2,curveSegments:9});
   part.rotateY(-Math.PI/2); mesh(p,part,'side',x+0.0135);
 }
+const pullFinish=new THREE.MeshStandardMaterial({name:'Brushed cabinet pulls',
+  color:0xb8bcb9,metalness:.67,roughness:.32});
 function woodDoor(p,x,y,z,w,h,hinge) {
   const door = group(p,x,y,z,hinge);
   const dir = x < 0 ? 1 : -1;
@@ -99,8 +101,12 @@ function woodDoor(p,x,y,z,w,h,hinge) {
     rod(door,[dir*.012,hy-.018,-.021],[dir*.012,hy+.018,-.021],.006,'silver');
   }
   const hx=dir*(w-0.047);
-  for (const v of [-0.038,0.038]) rod(door,[hx,-h*0.34+v,0.012],[hx,-h*0.34+v,0.034],0.004,'silver');
-  rod(door,[hx,-h*0.34-0.038,0.034],[hx,-h*0.34+0.038,0.034],0.0055,'silver');
+  const center=-h*.32;
+  const rail=new THREE.CatmullRomCurve3([[-.055,.010],[-.054,.022],[-.047,.034],
+    [-.033,.038],[.032,.038],[.047,.035],[.054,.025],[.055,.010]]
+    .map(([dy,dz])=>new THREE.Vector3(0,dy,dz)));
+  const grip=new THREE.Mesh(new THREE.TubeGeometry(rail,24,.0067,10,false),pullFinish);
+  grip.position.set(hx,center,0);grip.scale.x=1.28;door.add(grip);
   return door;
 }
 function bottle(p,x,y,z,r,h,c,cap='silver'){
