@@ -2,85 +2,111 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
+  <script>(()=>{const views=["overview","aisle","plan","left","right","bed-end","glass","balcony","balcony-return","vanity","bath","entrance","drawing","details"];function openRoom(){if(!views.includes(location.hash.slice(1))&&!new URLSearchParams(location.search).has("export"))return;const room=new URL("./scenes/dorm-606/",location.href);room.search=location.search;room.hash=location.hash;location.replace(room.href)}openRoom();addEventListener("hashchange",openRoom)})();</script>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#20384b">
-  <meta name="description" content="一份根据二十三张现场照片整理的房间建模笔记，包含交互模型、平面索引和家具近景与入口外立面。">
+  <meta name="theme-color" content="#20374b">
+  <meta name="description" content="空间建模笔记的项目目录。按空间查看三维模型与建模记录。">
   <link rel="icon" href="data:,">
-  <title>房间建模笔记 · 工程笔记</title>
-  <link rel="stylesheet" href="./style.css">
+  <title>空间建模笔记 · 工程笔记</title>
+  <style>:root {
+  --paper: #f8f7f1;
+  --ink: #20374a;
+  --text: #293b46;
+  --muted: #52616a;
+  --rule: #b9c3bf;
+  --accent: #a24831;
+  --serif: "Songti SC","STSong","Noto Serif CJK SC","Source Han Serif SC","SimSun",serif;
+  --sans: "Inter","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  --mono: "IBM Plex Mono","SFMono-Regular",Consolas,monospace;
+  color-scheme: light;
+  color: var(--text);
+  background: var(--paper);
+  font: 16px/1.6 var(--sans);
+}
+* { box-sizing: border-box; }
+body,h1,h2,p { margin: 0; }
+a { color: inherit; text-decoration: none; }
+a:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+.wrap { width: min(1360px,calc(100% - clamp(38px,8vw,144px))); margin-inline: auto; }
+.skip { position: fixed; top: .7rem; left: .7rem; transform: translateY(-160%); padding: 8px 16px; z-index: 10; background: white; }
+.skip:focus { transform: none; }
+.mast { color: #faf9f2; background: var(--ink); border-bottom: 3px solid #152b3a; }
+.mast .wrap { min-height: 57px; display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+.brand,.source { display: inline-flex; align-items: center; }
+.brand { gap: 11px; font-size: 18px; font-weight: 650; letter-spacing: .08em; }
+.mark { display: inline-block; width: 20px; height: 24px; border: 1.5px solid currentColor; border-radius: 1px 3px 3px 1px; position: relative; }
+.mark::before { content: ""; border-left: 1px solid currentColor; position: absolute; inset: 0 auto 0 3px; }
+.mark::after { content: ""; width: 6px; height: 4px; position: absolute; top: 5px; right: 3px; border-block: 1px solid currentColor; }
+.source { gap: 7px; font-size: 13px; padding: 8px 0 8px 8px; }
+.source:hover { text-decoration: underline; text-underline-offset: 4px; }
+.mast a:focus-visible { outline-color: #f6c3a7; }
+main { padding-bottom: clamp(35px,6vw,80px); }
+.intro { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; padding: clamp(36px,5vw,76px) 0 clamp(22px,3vw,42px); }
+h1,h2 { color: var(--ink); font-family: var(--serif); }
+h1 { font-size: clamp(40px,5vw,74px); letter-spacing: .015em; line-height: 1.14; }
+.intro p { color: var(--muted); font-size: 14px; margin-top: 14px; }
+.count { color: var(--muted); display: flex; align-items: baseline; gap: 8px; font-size: 13px; white-space: nowrap; font-weight: 500; border-bottom: 1px solid var(--rule); padding: 0 0 4px; }
+.count strong { color: var(--accent); font: 500 20px/1.2 var(--mono); }
+.archive { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: clamp(22px,3.1vw,48px); list-style: none; margin: 0; padding: 0; }
+.archive > li { min-width: 0; }
+.entry { display: grid; border-top: 2px solid var(--ink); }
+.preview { position: relative; overflow: hidden; background: #ecede6; border-bottom: 1px solid var(--rule); }
+.preview img { display: block; width: 100%; height: auto; aspect-ratio: 1152 / 632; object-fit: contain; }
+.entry-body { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 18px 1px 0; min-width: 0; overflow-wrap: anywhere; }
+.meta { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; color: var(--muted); font-size: 12px; }
+.kind { color: var(--accent); font-weight: 650; }
+.meta time { font: 12px/1.4 var(--mono); letter-spacing: .035em; }
+.entry h2 { font-size: clamp(24px,2.7vw,39px); line-height: 1.24; }
+.summary { max-width: 40em; font-size: 15px; line-height: 1.8; }
+.open { display: inline-flex; align-items: center; gap: 10px; margin-top: 10px; padding-bottom: 2px; border-bottom: 1px solid var(--ink); font-size: 13px; font-weight: 620; color: var(--ink); }
+.entry:hover h2,.entry:hover .open { color: var(--accent); }
+.entry:hover .open { border-color: var(--accent); }
+.lead { grid-column: 1 / -1; }
+.lead .entry { grid-template-columns: minmax(0,1.75fr) minmax(0,1fr); border-bottom: 1px solid var(--rule); }
+.lead .preview { border-bottom: 0; border-right: 1px solid var(--rule); }
+.lead .preview img { height: 100%; min-height: 265px; }
+.lead .entry-body { justify-content: center; padding: clamp(22px,3.5vw,55px); gap: 14px; }
+.lead h2 { font-size: clamp(36px,3.6vw,58px); }
+.lead .open { margin-top: clamp(4px,1.4vw,20px); }
+.empty { border-top: 2px solid var(--ink); padding: 28px 0; color: var(--muted); }
+@media(max-width:760px) {
+  .wrap { width: calc(100% - 36px); }
+  .mast .wrap { min-height: 52px; }
+  .intro { align-items: flex-start; flex-direction: column; gap: 16px; padding: 32px 0 20px; }
+  .intro p { margin-top: 8px; }
+  .count { font-size: 12px; padding: 0; border: 0; }
+  .count strong { font-size: 15px; }
+  .archive { grid-template-columns: minmax(0,1fr); gap: 25px; }
+  .lead .entry { display: grid; grid-template-columns: minmax(0,1fr); padding-bottom: 20px; }
+  .lead .entry-body,.entry-body { padding: 16px 1px 0; gap: 8px; }
+  .lead h2,.entry h2 { font-size: 30px; }
+  .lead .preview { border-right: 0; border-bottom: 1px solid var(--rule); }
+  .lead .preview img { height: auto; min-height: 0; }
+  .open,.lead .open { margin-top: 5px; }
+}</style>
 </head>
 <body>
-  <a class="skip" href="#drawing">跳到模型图页</a>
-  <header class="masthead">
-    <div class="wrap mast-inner">
-      <a class="brand" href="./"><span data-icon="notebook" aria-hidden="true"></span>工程笔记</a>
-      <nav class="sections" aria-label="页内目录">
-        <a href="#drawing">模型图页</a><a href="#details">局部记录</a>
-      </nav>
-      <div class="resources">
-        <a href="https://github.com/DolomitiAugust/dorm-room-3d">GitHub <span data-icon="external" aria-hidden="true"></span></a>
-        <a class="download" href="./dorm-room.glb" download><span data-icon="download" aria-hidden="true"></span>下载 GLB</a>
-      </div>
-    </div>
-  </header>
-  <main class="wrap">
+  <a class="skip" href="#catalog">跳到空间目录</a>
+  <header class="mast"><div class="wrap">
+    <a class="brand" href="./"><span class="mark" aria-hidden="true"></span>工程笔记</a>
+    <a class="source" href="https://github.com/DolomitiAugust/dorm-room-3d">项目源码 <span aria-hidden="true">↗</span></a>
+  </div></header>
+  <main class="wrap" id="catalog">
     <header class="intro">
-      <div class="title-block">
-        <div class="dateline"><span class="dash"></span>现场记录 <span aria-hidden="true">/</span> <time datetime="2026-11-28">2026.11.28</time></div>
-        <h1>房间建模笔记</h1>
-        <p>以床间过道为基准，对照照片记录两侧书桌、床尾与阳台，再从走廊看入口门窗。</p>
-      </div>
-      <dl class="specs">
-        <div><dt>参考资料</dt><dd><strong>23</strong> 张现场照片</dd></div>
-        <div><dt>尺寸依据</dt><dd>按照片比例估算</dd></div>
-      </dl>
+      <div><h1>空间建模笔记</h1><p>选择一个空间，查看三维模型与建模记录。</p></div>
+      <div class="count" aria-label="收录空间数"><span>收录空间</span><strong>1</strong></div>
     </header>
-
-    <section class="workbench" id="drawing" aria-label="模型图页">
-      <figure class="drawing">
-        <div class="figure-head"><span class="plate">图 01</span><h2 id="view-name" aria-live="polite">空间总览</h2><span id="mode-name" class="mode-name">剖切视图</span></div>
-        <div class="stage" id="stage" aria-label="交互式房间模型">
-          <canvas id="model" tabindex="0" aria-label="房间三维模型，拖动旋转，滚轮或双指缩放，方向键平移"></canvas>
-          <div class="registration" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-          <div id="annotations" class="annotations" hidden></div>
-          <div class="tools" aria-label="模型工具">
-            <button id="zoom-in" aria-label="放大" title="放大" data-icon="plus"></button>
-            <button id="zoom-out" aria-label="缩小" title="缩小" data-icon="minus"></button>
-            <button id="reset" aria-label="复位当前视角" title="复位当前视角" data-icon="reset"></button>
-            <button id="fullscreen" aria-label="切换全屏" title="切换全屏" data-icon="expand"></button>
-          </div>
-          <button id="walk-toggle" aria-pressed="false" title="切换第一人称走动"><span data-icon="walk"></span><span>自由走动</span></button>
-          <div id="walk-pad" aria-label="走动方向" hidden>
-            <button data-step="forward" aria-label="向前走">↑</button><button data-step="left" aria-label="向左走">←</button>
-            <button data-step="back" aria-label="向后走">↓</button><button data-step="right" aria-label="向右走">→</button>
-          </div>
-          <div class="fallback" id="fallback" hidden><p>当前浏览器显示模型预览图。</p><a href="./dorm-room.glb" download>下载三维模型</a></div>
+    <ul class="archive"><li class="lead">
+      <a class="entry" href="./scenes/dorm-606/" aria-labelledby="scene-0">
+        <div class="preview"><img src="./scenes/dorm-606/../../preview.webp" alt="606 寝室的三维剖视图，床间过道连接两侧书桌和阳台。" width="1152" height="632" decoding="async" fetchpriority="high"></div>
+        <div class="entry-body">
+          <div class="meta"><span class="kind">居住空间</span><time datetime="2026-11-28">2026.11.28</time></div>
+          <h2 id="scene-0">606 寝室</h2>
+          <p class="summary">沿着床间过道，从走廊入口看到两侧书桌、床尾和阳台洗手台。模型依据 23 张现场照片重建，可以自由走动。</p>
+          <span class="open" aria-hidden="true">打开模型 <span>→</span></span>
         </div>
-        <figcaption class="figure-foot"><span class="drawing-key"><i></i>字母标记可打开局部</span><button type="button" id="door-toggle" class="door-action" hidden>打开玻璃门</button><span id="gesture"><span data-icon="drag" aria-hidden="true"></span><span>拖动旋转 · 滚轮缩放</span></span></figcaption>
-      </figure>
-      <aside class="index" aria-label="图页索引">
-        <details class="plan-block" id="plan-pane" open><summary><h2>平面索引</h2><span data-icon="chevron" aria-hidden="true"></span></summary>
-          <canvas id="plan" width="512" height="272" role="img" aria-label="入口、过道、阳台的平面布局及当前观察方向"></canvas>
-          <p class="plan-key"><i aria-hidden="true"></i>当前观察方向</p>
-        </details>
-        <section class="view-block"><h2>观察位置</h2><nav id="views" aria-label="观察位置"></nav></section>
-        <section class="note-block"><h2><span data-icon="pencil" aria-hidden="true"></span>观察笔记</h2><p id="view-note">两张床沿过道相对摆放。灰门一端是书桌，过道另一端连接阳台。</p></section>
-      </aside>
-    </section>
-
-    <section class="details" id="details" aria-labelledby="details-title">
-      <div class="section-head"><h2 id="details-title">局部记录</h2><span>点选图版查看模型近景</span></div>
-      <div class="studies">
-        <a class="study" data-view-link="left" href="#left"><div class="print"><img src="./study-left.webp" loading="lazy" width="800" height="440" alt="打开的木柜、层架、台灯和显示器"><span class="letter">A</span></div><h3>左侧书桌 <span data-icon="arrow"></span></h3><p>书柜背靠入口墙，开口朝床。打开的柜门露出铰链，粉色毛巾折挂在衣架上。</p></a>
-        <a class="study" data-view-link="bed-end" href="#bed-end"><div class="print"><img src="./study-bed-end.webp" loading="lazy" width="800" height="440" alt="黑色床帘、灰纱床尾与覆着外套的行李箱"><span class="letter">B</span></div><h3>黑帘床尾 <span data-icon="arrow"></span></h3><p>黑布垂过床侧木板。床尾灰纱左侧起褶，浅色拉链沿边缘转过两个圆角。</p></a>
-        <a class="study" data-view-link="right" href="#right"><div class="print"><img src="./study-right.webp" loading="lazy" width="800" height="440" alt="蓝帘床边的双门书柜、风扇和合盖笔记本"><span class="letter">C</span></div><h3>右侧书桌 <span data-icon="arrow"></span></h3><p>两台风扇并排放在搁板左端，桌前沿搁着眼镜。柜侧紧靠蓝帘床尾。</p></a>
-        <a class="study" data-view-link="balcony" href="#balcony"><div class="print"><img src="./study-balcony.webp" loading="lazy" width="1152" height="632" alt="黑石台面、嵌入式椭圆台盆与窗前晾着的毛巾"><span class="letter">D</span></div><h3>阳台洗漱区 <span data-icon="arrow"></span></h3><p>椭圆台盆嵌在靠栏杆的一端。天花板吊着晾衣杆，浅色窗帘沿另一条轨道拉开。</p></a>
-        <a class="study entrance-study" data-view-link="entrance" href="#entrance"><div class="print"><img src="./study-entrance.webp" loading="lazy" width="1008" height="756" alt="从走廊看，灰色内凹门洞在左，深色横窗和门牌在右"><span class="letter">E</span></div><h3>走廊侧入口 <span data-icon="arrow"></span></h3><p>灰门退在外墙后，门槛一直铺到门扇。右侧横窗嵌在斜窗边里，门牌位于窗的左下方。</p></a>
-        <a class="study" data-view-link="balcony-return" href="#balcony-return"><div class="print"><img src="./study-balcony-return.webp" loading="lazy" width="1008" height="756" alt="从阳台回看玻璃门、灰框纱窗、木凳上的橙色纸箱和白色洗衣盆"><span class="letter">F</span></div><h3>阳台回望 <span data-icon="arrow"></span></h3><p>玻璃门旁是带横档的纱窗。窗前用木凳托起纸箱和大盆，左侧墙上开有百叶通风口。</p></a>
-      </div>
-    </section>
+      </a>
+    </li></ul>
   </main>
-  <noscript>请启用 JavaScript 操作模型，也可以<a href="./dorm-room.glb">下载三维模型</a>。</noscript>
-  <script type="module" src="./viewer.js"></script>
 </body>
 </html>
