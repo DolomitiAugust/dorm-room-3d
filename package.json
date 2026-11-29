@@ -1,5 +1,6 @@
 {
-  "name": "dorm-room-3d",
+  "name": "spatial-model-notebook",
+  "description": "A photo-based collection of interactive 3D spaces and field notes.",
   "private": true,
   "version": "1.0.0",
   "type": "module",

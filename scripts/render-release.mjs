@@ -30,7 +30,8 @@ async function startServer() {
       if (!pathname.startsWith(prefix) || request.method !== 'GET') {
         response.writeHead(404).end(); return;
       }
-      const file = path.resolve(directory, pathname.slice(prefix.length) || 'index.html');
+      const name = pathname.slice(prefix.length);
+      const file = path.resolve(directory, name.endsWith('/') || !name ? name+'index.html' : name);
       const relative = path.relative(directory, file);
       if (relative.startsWith('..') || path.isAbsolute(relative)) {
         response.writeHead(403).end(); return;
@@ -199,7 +200,20 @@ try {
   page.on('pageerror',error=>failures.push(error.message));
   page.on('console',msg=>{if(msg.type()==='error') failures.push(msg.text());});
   page.on('response',r=>{if(r.status()>=400) failures.push(r.status()+' '+r.url());});
+  await page.goto(origin+prefix);
+  await page.getByRole('heading',{name:'空间建模笔记',exact:true}).waitFor();
+  assert.equal(await page.locator('script[src*="viewer.js"]').count(),0,'Catalog should not load a 3D engine');
+  await page.getByRole('link',{name:'606 寝室',exact:true}).click();
+  assert.equal(new URL(page.url()).pathname,prefix+'scenes/dorm-606/');
+  await page.getByRole('link',{name:'返回空间目录',exact:true}).click();
+  assert.equal(new URL(page.url()).pathname,prefix);
+  for(const [hash,label] of [['#vanity','洗手台近看'],['#left','左侧书桌']]) {
+    await page.goto(origin+prefix+hash);
+    await page.waitForURL('**/scenes/dorm-606/'+hash);
+    await page.waitForFunction(value=>document.querySelector('#view-name')?.textContent===value,label);
+  }
   await page.goto(origin+prefix+'?export=1');
+  await page.waitForURL('**/scenes/dorm-606/?export=1');
   await page.locator('#stage[data-ready="true"]').waitFor({timeout:60000});
   assert(await page.locator('#fallback').isHidden(),'WebGL fallback is active');
   assert.equal(await page.locator('#views button').count(),views.length);

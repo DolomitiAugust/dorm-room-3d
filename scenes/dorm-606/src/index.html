@@ -6,20 +6,20 @@
   <meta name="theme-color" content="#20384b">
   <meta name="description" content="一份根据二十三张现场照片整理的房间建模笔记，包含交互模型、平面索引和家具近景与入口外立面。">
   <link rel="icon" href="data:,">
-  <title>房间建模笔记 · 工程笔记</title>
+  <title>606 寝室 · 空间建模笔记</title>
   <link rel="stylesheet" href="./style.css">
 </head>
 <body>
   <a class="skip" href="#drawing">跳到模型图页</a>
   <header class="masthead">
     <div class="wrap mast-inner">
-      <a class="brand" href="./"><span data-icon="notebook" aria-hidden="true"></span>工程笔记</a>
+      <a class="brand" href="../../" aria-label="返回空间目录"><span data-icon="notebook" aria-hidden="true"></span>空间目录</a>
       <nav class="sections" aria-label="页内目录">
         <a href="#drawing">模型图页</a><a href="#details">局部记录</a>
       </nav>
       <div class="resources">
         <a href="https://github.com/DolomitiAugust/dorm-room-3d">GitHub <span data-icon="external" aria-hidden="true"></span></a>
-        <a class="download" href="./dorm-room.glb" download><span data-icon="download" aria-hidden="true"></span>下载 GLB</a>
+        <a class="download" href="../../dorm-room.glb" download><span data-icon="download" aria-hidden="true"></span>下载 GLB</a>
       </div>
     </div>
   </header>
@@ -27,7 +27,7 @@
     <header class="intro">
       <div class="title-block">
         <div class="dateline"><span class="dash"></span>现场记录 <span aria-hidden="true">/</span> <time datetime="2026-11-28">2026.11.28</time></div>
-        <h1>房间建模笔记</h1>
+        <h1>606 寝室</h1>
         <p>以床间过道为基准，对照照片记录两侧书桌、床尾与阳台，再从走廊看入口门窗。</p>
       </div>
       <dl class="specs">
@@ -54,7 +54,7 @@
             <button data-step="forward" aria-label="向前走">↑</button><button data-step="left" aria-label="向左走">←</button>
             <button data-step="back" aria-label="向后走">↓</button><button data-step="right" aria-label="向右走">→</button>
           </div>
-          <div class="fallback" id="fallback" hidden><p>当前浏览器显示模型预览图。</p><a href="./dorm-room.glb" download>下载三维模型</a></div>
+          <div class="fallback" id="fallback" hidden><p>当前浏览器显示模型预览图。</p><a href="../../dorm-room.glb" download>下载三维模型</a></div>
         </div>
         <figcaption class="figure-foot"><span class="drawing-key"><i></i>字母标记可打开局部</span><button type="button" id="door-toggle" class="door-action" hidden>打开玻璃门</button><span id="gesture"><span data-icon="drag" aria-hidden="true"></span><span>拖动旋转 · 滚轮缩放</span></span></figcaption>
       </figure>
@@ -71,16 +71,16 @@
     <section class="details" id="details" aria-labelledby="details-title">
       <div class="section-head"><h2 id="details-title">局部记录</h2><span>点选图版查看模型近景</span></div>
       <div class="studies">
-        <a class="study" data-view-link="left" href="#left"><div class="print"><img src="./study-left.webp" loading="lazy" width="800" height="440" alt="打开的木柜、层架、台灯和显示器"><span class="letter">A</span></div><h3>左侧书桌 <span data-icon="arrow"></span></h3><p>书柜背靠入口墙，开口朝床。打开的柜门露出铰链，粉色毛巾折挂在衣架上。</p></a>
-        <a class="study" data-view-link="bed-end" href="#bed-end"><div class="print"><img src="./study-bed-end.webp" loading="lazy" width="800" height="440" alt="黑色床帘、灰纱床尾与覆着外套的行李箱"><span class="letter">B</span></div><h3>黑帘床尾 <span data-icon="arrow"></span></h3><p>黑布垂过床侧木板。床尾灰纱左侧起褶，浅色拉链沿边缘转过两个圆角。</p></a>
-        <a class="study" data-view-link="right" href="#right"><div class="print"><img src="./study-right.webp" loading="lazy" width="800" height="440" alt="蓝帘床边的双门书柜、风扇和合盖笔记本"><span class="letter">C</span></div><h3>右侧书桌 <span data-icon="arrow"></span></h3><p>两台风扇并排放在搁板左端，桌前沿搁着眼镜。柜侧紧靠蓝帘床尾。</p></a>
-        <a class="study" data-view-link="balcony" href="#balcony"><div class="print"><img src="./study-balcony.webp" loading="lazy" width="1152" height="632" alt="黑石台面、嵌入式椭圆台盆与窗前晾着的毛巾"><span class="letter">D</span></div><h3>阳台洗漱区 <span data-icon="arrow"></span></h3><p>椭圆台盆嵌在靠栏杆的一端。天花板吊着晾衣杆，浅色窗帘沿另一条轨道拉开。</p></a>
-        <a class="study entrance-study" data-view-link="entrance" href="#entrance"><div class="print"><img src="./study-entrance.webp" loading="lazy" width="1008" height="756" alt="从走廊看，灰色内凹门洞在左，深色横窗和门牌在右"><span class="letter">E</span></div><h3>走廊侧入口 <span data-icon="arrow"></span></h3><p>灰门退在外墙后，门槛一直铺到门扇。右侧横窗嵌在斜窗边里，门牌位于窗的左下方。</p></a>
-        <a class="study" data-view-link="balcony-return" href="#balcony-return"><div class="print"><img src="./study-balcony-return.webp" loading="lazy" width="1008" height="756" alt="从阳台回看玻璃门、灰框纱窗、木凳上的橙色纸箱和白色洗衣盆"><span class="letter">F</span></div><h3>阳台回望 <span data-icon="arrow"></span></h3><p>玻璃门旁是带横档的纱窗。窗前用木凳托起纸箱和大盆，左侧墙上开有百叶通风口。</p></a>
+        <a class="study" data-view-link="left" href="#left"><div class="print"><img src="../../study-left.webp" loading="lazy" width="800" height="440" alt="打开的木柜、层架、台灯和显示器"><span class="letter">A</span></div><h3>左侧书桌 <span data-icon="arrow"></span></h3><p>书柜背靠入口墙，开口朝床。打开的柜门露出铰链，粉色毛巾折挂在衣架上。</p></a>
+        <a class="study" data-view-link="bed-end" href="#bed-end"><div class="print"><img src="../../study-bed-end.webp" loading="lazy" width="800" height="440" alt="黑色床帘、灰纱床尾与覆着外套的行李箱"><span class="letter">B</span></div><h3>黑帘床尾 <span data-icon="arrow"></span></h3><p>黑布垂过床侧木板。床尾灰纱左侧起褶，浅色拉链沿边缘转过两个圆角。</p></a>
+        <a class="study" data-view-link="right" href="#right"><div class="print"><img src="../../study-right.webp" loading="lazy" width="800" height="440" alt="蓝帘床边的双门书柜、风扇和合盖笔记本"><span class="letter">C</span></div><h3>右侧书桌 <span data-icon="arrow"></span></h3><p>两台风扇并排放在搁板左端，桌前沿搁着眼镜。柜侧紧靠蓝帘床尾。</p></a>
+        <a class="study" data-view-link="balcony" href="#balcony"><div class="print"><img src="../../study-balcony.webp" loading="lazy" width="1152" height="632" alt="黑石台面、嵌入式椭圆台盆与窗前晾着的毛巾"><span class="letter">D</span></div><h3>阳台洗漱区 <span data-icon="arrow"></span></h3><p>椭圆台盆嵌在靠栏杆的一端。天花板吊着晾衣杆，浅色窗帘沿另一条轨道拉开。</p></a>
+        <a class="study entrance-study" data-view-link="entrance" href="#entrance"><div class="print"><img src="../../study-entrance.webp" loading="lazy" width="1008" height="756" alt="从走廊看，灰色内凹门洞在左，深色横窗和门牌在右"><span class="letter">E</span></div><h3>走廊侧入口 <span data-icon="arrow"></span></h3><p>灰门退在外墙后，门槛一直铺到门扇。右侧横窗嵌在斜窗边里，门牌位于窗的左下方。</p></a>
+        <a class="study" data-view-link="balcony-return" href="#balcony-return"><div class="print"><img src="../../study-balcony-return.webp" loading="lazy" width="1008" height="756" alt="从阳台回看玻璃门、灰框纱窗、木凳上的橙色纸箱和白色洗衣盆"><span class="letter">F</span></div><h3>阳台回望 <span data-icon="arrow"></span></h3><p>玻璃门旁是带横档的纱窗。窗前用木凳托起纸箱和大盆，左侧墙上开有百叶通风口。</p></a>
       </div>
     </section>
   </main>
-  <noscript>请启用 JavaScript 操作模型，也可以<a href="./dorm-room.glb">下载三维模型</a>。</noscript>
+  <noscript>请启用 JavaScript 操作模型，也可以<a href="../../dorm-room.glb">下载三维模型</a>。</noscript>
   <script type="module" src="./viewer.js"></script>
 </body>
 </html>

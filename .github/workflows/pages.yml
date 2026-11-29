@@ -1,4 +1,4 @@
-name: Verify and publish 3D room
+name: Verify and publish space models
 
 on:
   push:
@@ -36,7 +36,9 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/room-browser" --no-save --package-lock=false --ignore-scripts --no-audit --no-fund playwright-core@1.65.1
           node "$RUNNER_TEMP/room-browser/node_modules/playwright-core/cli.js" install --only-shell chromium
           echo "PLAYWRIGHT_CORE_MODULE=$RUNNER_TEMP/room-browser/node_modules/playwright-core/index.mjs" >> "$GITHUB_ENV"
-      - name: Test views and walking, render preview and export model
+      - name: Test the catalog with two temporary GLB scenes
+        run: node scripts/check-catalog.mjs
+      - name: Test the dorm notebook, render its plates and export its model
         run: node scripts/render-release.mjs
       - name: Keep the downloadable repository copy in sync
         if: github.ref == 'refs/heads/main'
@@ -47,7 +49,7 @@ jobs:
           # Only update the revision just verified. A newer push has its own run.
           remote_head="$(git ls-remote origin refs/heads/main | cut -f1)"
           if [ "$remote_head" != "$GITHUB_SHA" ]; then exit 0; fi
-          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Refresh verified site and downloadable room model"
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Refresh verified spatial archive and downloadable models"
           git push origin HEAD:main
       - name: Upload verified public site
         if: github.event.repository.visibility == 'public' && github.ref == 'refs/heads/main'
